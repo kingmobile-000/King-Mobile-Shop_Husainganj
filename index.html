@@ -1178,26 +1178,26 @@ html,body{overscroll-behavior-y:contain}#ov{align-items:center!important;padding
 @media(min-width:700px){#list{max-width:1200px;margin:0 auto}.cbar{max-width:1200px;left:50%!important;transform:translateX(-50%);width:100%}}
 </style>
 <script id="kmadv">
-var ADV_API="https://kingmobileshophusainganj2.vercel.app",ADV_FROM=Date.parse("2026-12-05T00:00:00+05:30");
+var ADV_BASE="https://kingmobileshophusainganj2.vercel.app/api/",ADV_FROM=Date.parse("2026-12-05T00:00:00+05:30");
 function advNeed(o){var t=Number(o.total),p=String(o.payment||"");return t>5000&&p!=="UPI"&&p!=="Razorpay"&&p!=="Loan"&&o.sku!=="RECHARGE"&&Date.parse(o.time)>=ADV_FROM}
 function advAmt(o){return Math.round(Number(o.total)*0.03)}
-function advPost(p,b){return fetch(ADV_API+p,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(b)}).then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}if(!j)throw new Error("HTTP "+r.status);if(!r.ok&&!j.error)j.error="HTTP "+r.status;return j})})}
+function advReq(path,b){return fetch(ADV_BASE+path,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(b)}).then(function(r){return r.json()})}
+function advStatus(oid){return advReq("advance",{action:"status",oid:oid}).then(function(j){if(!j||!j.ok)throw new Error(j&&j.error||"server");return j})}
 var advSeen={};
 function advAdmPending(o){return advNeed(o)&&ns(o.status)==="New"&&!hget(o).paid}
 function advStore(o){var f={hist:JSON.stringify(hget(o))};o._dirty=Date.now();save();post({action:"status",id:o.id,status:ns(o.status),fields:f})}
-function advLoad(){return new Promise(function(ok,no){if(window.Razorpay)return ok();var sc=document.createElement("script");sc.src="https://checkout.razorpay.com/v1/checkout.js";sc.onload=ok;sc.onerror=function(){no(new Error("Razorpay स्क्रिप्ट लोड नहीं हुई (इंटरनेट देखिए)"))};document.head.appendChild(sc)})}
-function advDone(o,r,tries,quiet){advPost("/api/verify-payment",r).then(function(j){if(!j||!j.ok)throw new Error(j&&j.error||"verify");var x=find(String(o.id));if(!x)return;var h=hget(x);h.paid=r.razorpay_payment_id;h.adv={oid:r.razorpay_order_id,amt:advAmt(o)};x.hist=h;advStore(x);render();if(!quiet)alert("✅ ₹"+advAmt(o)+" एडवांस मिल गया।")}).catch(function(e){if(tries<3)return setTimeout(function(){advDone(o,r,tries+1,quiet)},800);if(quiet)return;var x=find(String(o.id));if(x){var h=hget(x);h.adv={oid:r.razorpay_order_id,amt:advAmt(o),r:r};x.hist=h;advStore(x);render()}alert("⚠ पेमेंट मिल गया (ID: "+r.razorpay_payment_id+") पर जाँच नहीं हो पाई। 'पेमेंट जाँचें' दबाइए।")})}
-function advOpen(o){if(advSeen[o.id])return;askYes("क्या "+(o.no||"")+" का ₹"+o.total+" का ऑर्डर देना है? हाँ करने पर ₹"+advAmt(o)+" का पेमेंट (QR / UPI) खुलेगा, ग्राहक से पेमेंट कराइए।",function(){advSeen[o.id]=1;
-advLoad().then(function(){return advPost("/api/create-order",{amount:advAmt(o),item:"3% Advance "+(o.no||o.id),sku:"ADV",qty:1,name:o.name||"",mobile:o.mobile||""})}).then(function(j){if(!j||!j.orderId)throw new Error(j&&j.error||"server");
-var rz=new Razorpay({key:j.key,amount:j.amount,currency:"INR",order_id:j.orderId,name:"KING MOBILE SHOP",description:"3% एडवांस "+(o.no||""),prefill:{name:o.name||"",contact:String(o.mobile||"").replace(/\D/g,"").slice(-10)},theme:{color:"#fb641b"},modal:{ondismiss:function(){advSeen[o.id]=0}},handler:function(r){advSeen[o.id]=0;advDone(o,r,1,false)}});
-rz.on("payment.failed",function(x){alert("⚠ पेमेंट फेल हुआ"+(x&&x.error&&x.error.description?": "+x.error.description:"")+" — दोबारा कोशिश करें।")});rz.open()}).catch(function(e){advSeen[o.id]=0;alert("⚠ पेमेंट नहीं खुला: "+e.message)})},"हाँ (Yes)")}
-function advVerify(o,manual){var a=hget(o).adv;if(!a||!a.r){if(manual)alert("⏳ अभी पेमेंट नहीं आया");return}advDone(o,a.r,3,!manual)}
+function advOpen(o){if(advSeen[o.id])return;
+askYes("क्या "+(o.no||"")+" का ₹"+o.total+" का ऑर्डर देना है? हाँ करने पर ग्राहक की तरफ़ ₹"+advAmt(o)+" का पेमेंट खुल जाएगा।",function(){advSeen[o.id]=1;
+advReq("create-order",{amount:advAmt(o),item:o.item,sku:o.sku==null?"":o.sku,qty:o.qty||1,name:o.name,mobile:tel10(o.mobile)}).then(function(j){advSeen[o.id]=0;if(!j||!j.orderId)throw new Error(j&&j.error||"order नहीं बना");var x=find(String(o.id));if(!x||ns(x.status)!=="New")return;var h=hget(x);h.go={oid:j.orderId,key:j.key,amt:advAmt(o)};x.hist=h;advStore(x);render();alert("✅ ग्राहक की तरफ़ पेमेंट खुल गया। अब उसे फ़ोन / WhatsApp / SMS कीजिए।")}).catch(function(e){advSeen[o.id]=0;alert("⚠ पेमेंट नहीं खुला: "+e.message)})},"हाँ (Yes)")}
+function advPaidSave(id,pid){var x=find(String(id));if(!x)return;var h=hget(x);h.paid=pid;x.hist=h;advStore(x);render()}
+function advVerify(o,manual){var a=hget(o).go;if(!a)return;advStatus(a.oid).then(function(j){if(j.paid)advPaidSave(o.id,j.pid);else if(manual)alert("⏳ अभी पेमेंट नहीं आया")}).catch(function(e){if(manual)alert("⚠ अपने-आप जाँच नहीं हो पाई: "+e.message+"\nRazorpay में देखकर 'पेमेंट मिल गया' दबाइए।")})}
 var _advCard=card;
 card=function(o){var h=_advCard(o),H=hget(o),s=ns(o.status),x="",id=esc(o.id);
 if(s==="Cancelled"&&H.cnote)x='<div class="nt r" style="white-space:pre-wrap">📝 रद्द का नोट: '+esc(H.cnote)+'</div>';
-else if(advNeed(o)&&H.paid)x='<div class="nt g">✅ 3% एडवांस ₹'+esc(H.adv?H.adv.amt:advAmt(o))+' मिल गया (Razorpay: '+esc(H.paid)+')</div>';
-else if(advAdmPending(o))x='<div class="nt r">⏳ Order Pending – 3% एडवांस ₹'+advAmt(o)+' बाकी</div><div class="ab">'+(H.adv?'<button class="b5" data-advv="'+id+'">🔄 पेमेंट जाँचें</button>':'<button class="b1" data-advy="'+id+'">✅ Yes – ₹'+advAmt(o)+' का पेमेंट खोलें</button>')+'</div>';
+else if(advNeed(o)&&H.paid){var _av=H.go&&H.go.amt?Number(H.go.amt):advAmt(o),_rs=Math.round((Number(o.total)-_av)*100)/100;x='<div class="nt g">✅ पेमेंट हो चुका – 3% एडवांस ₹'+esc(_av)+' जमा हो गया (Razorpay: '+esc(H.paid)+')<br>कुल ₹'+esc(o.total)+' − जमा ₹'+esc(_av)+' = <b>बाकी ₹'+esc(_rs)+'</b></div>'}
+else if(advAdmPending(o))x='<div class="nt r">⏳ Order Pending – 3% एडवांस ₹'+advAmt(o)+' बाकी</div><div class="ab">'+(H.go?'<button class="b5" data-advv="'+id+'">🔄 पेमेंट जाँचें</button><button class="b1" data-advm="'+id+'">✔ पेमेंट मिल गया (Razorpay में देख लिया)</button>':'<button class="b1" data-advy="'+id+'">✅ Yes – ₹'+advAmt(o)+' का पेमेंट खोलें</button>')+'</div>';
 return x?h.replace('<div class="otk">',function(m){return x+m}):h};
+document.getElementById("list").addEventListener("click",function(e){var m=e.target.closest("[data-advm]");if(m){var mid=m.getAttribute("data-advm");askYes("क्या Razorpay में यह पेमेंट सच में दिख रहा है?",function(){advPaidSave(mid,"दुकान ने जाँचा")},"हाँ, मिल गया")}});
 document.getElementById("list").addEventListener("click",function(e){var y=e.target.closest("[data-advy]"),v=e.target.closest("[data-advv]"),b=y||v;if(!b)return;var o=find(b.getAttribute(y?"data-advy":"data-advv"));if(!o)return;if(y)advOpen(o);else advVerify(o,true)});
 var _advSet=setStatus;
 setStatus=function(id,s,pick){var o=find(id);if(!o)return;
@@ -1207,7 +1207,14 @@ openSheet('<h3>✖ '+esc(o.no||"")+' रद्द करने का नोट<
 document.getElementById("advnx").onclick=closeSheet;
 document.getElementById("advnk").onclick=function(){var t=document.getElementById("advnote").value.trim();if(!t){document.getElementById("advnm").textContent="⚠ पहले नोट लिखिए";return}closeSheet();
 askPw("✖ यह ऑर्डर रद्द करें? ("+(o.no||"")+") – पासवर्ड चाहिए",function(){var x=find(id);if(!x)return;var h=hget(x);h.cnote=t;x.hist=h;x.status="Cancelled";x.cancelby="Shop";hmark(x,"Cancelled");x.upd=new Date().toISOString();x._dirty=Date.now();var f={cancelby:"Shop",upd:x.upd,hist:JSON.stringify(hget(x))};if(offerRefund(x))f.offerref="1";save();post({action:"status",id:id,status:"Cancelled",fields:f});logO(x,"Cancelled");tab="Cancelled";render()})}};
-setInterval(function(){if(document.hidden)return;orders.filter(function(o){return advAdmPending(o)&&hget(o).adv}).slice(0,10).forEach(function(o){advVerify(o,false)})},20000);
+setInterval(function(){if(document.hidden)return;orders.filter(function(o){return advAdmPending(o)&&hget(o).go}).slice(0,10).forEach(function(o){advVerify(o,false)})},20000);
+/* 24 ghante me 3% advance na aaye to order apne-aap radd (radd se pehle Razorpay se ek baar payment jaanch leta hai) */
+var advAutoBusy={};
+function advAuto(o){if(advAutoBusy[o.id])return;advAutoBusy[o.id]=1;var h0=hget(o);
+function cancel(){var x=find(String(o.id));advAutoBusy[o.id]=0;if(!x||ns(x.status)!=="New"||hget(x).paid)return;var h=hget(x);h.cnote="3% एडवांस 24 घंटे में नहीं आया, इसलिए ऑर्डर अपने-आप रद्द हो गया।";x.hist=h;x.status="Cancelled";x.cancelby="Shop";hmark(x,"Cancelled");x.upd=new Date().toISOString();x._dirty=Date.now();var f={cancelby:"Shop",upd:x.upd,hist:JSON.stringify(hget(x))};if(offerRefund(x))f.offerref="1";save();post({action:"status",id:x.id,status:"Cancelled",fields:f});logO(x,"Cancelled");render()}
+if(!h0.go){cancel();return}
+advStatus(h0.go.oid).then(function(j){var x=find(String(o.id));if(!x){advAutoBusy[o.id]=0;return}if(j.paid){advAutoBusy[o.id]=0;var h=hget(x);h.paid=j.pid;x.hist=h;advStore(x);render()}else cancel()}).catch(function(){advAutoBusy[o.id]=0})}
+setInterval(function(){if(document.hidden)return;orders.filter(function(o){var t=Date.parse(o.time);return advAdmPending(o)&&t&&Date.now()-t>86400000}).slice(0,3).forEach(advAuto)},60000);
 render();
 </script>
 </body>
