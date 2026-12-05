@@ -1185,14 +1185,23 @@ function advPost(b){return fetch(ADV_API,{method:"POST",headers:{"Content-Type":
 var advSeen={};
 function advAdmPending(o){return advNeed(o)&&ns(o.status)==="New"&&!hget(o).paid}
 function advStore(o){var f={hist:JSON.stringify(hget(o))};o._dirty=Date.now();save();post({action:"status",id:o.id,status:ns(o.status),fields:f})}
-function advOpen(o){if(advSeen[o.id])return;askYes("क्या "+(o.no||"")+" का ₹"+o.total+" का ऑर्डर देना है? हाँ करने पर ₹"+advAmt(o)+" का QR ग्राहक को साफ़ दिखेगा।",function(){advSeen[o.id]=1;
-advPost({action:"create",amount:advAmt(o),ref:o.no||o.id}).then(function(j){advSeen[o.id]=0;var x=find(String(o.id));if(!x||ns(x.status)!=="New"){advPost({action:"close",qr:j.qr}).catch(function(){});return}var h=hget(x);h.adv={qr:j.qr,img:j.img,oid:j.oid,key:j.key,amt:j.amt};x.hist=h;advStore(x);render();alert("✅ QR खुल गया। अब ग्राहक को फ़ोन / WhatsApp / SMS करके पेमेंट के लिए कहिए।")}).catch(function(e){advSeen[o.id]=0;alert("⚠ QR नहीं बना: "+e.message)})},"हाँ (Yes)")}
+var advPrepBusy={},advPrepFail={};
+/* QR pehle se (piche) bana kar rakhna: customer ko blur me dikhta hai, "Yes" par sirf blur hatta hai */
+function advPrep(o){if(!advAdmPending(o)||hget(o).adv||advPrepBusy[o.id]||advSeen[o.id])return;if(advPrepFail[o.id]&&Date.now()-advPrepFail[o.id]<60000)return;advPrepBusy[o.id]=1;
+advPost({action:"create",amount:advAmt(o),ref:o.no||o.id}).then(function(j){advPrepBusy[o.id]=0;var x=find(String(o.id));if(!x||ns(x.status)!=="New"||hget(x).adv){advPost({action:"close",qr:j.qr}).catch(function(){});return}var h=hget(x);h.adv={qr:j.qr,img:j.img,oid:j.oid,key:j.key,amt:j.amt,open:false,t:Date.now()};x.hist=h;advStore(x);render()}).catch(function(){advPrepBusy[o.id]=0;advPrepFail[o.id]=Date.now()})}
+function advOpen(o){if(advSeen[o.id])return;if(advPrepBusy[o.id]){alert("⏳ QR तैयार हो रहा है, 5 सेकंड बाद फिर 'Yes' दबाइए।");return}
+askYes("क्या "+(o.no||"")+" का ₹"+o.total+" का ऑर्डर देना है? हाँ करने पर ₹"+advAmt(o)+" का QR ग्राहक को साफ़ दिखेगा।",function(){var p=hget(find(String(o.id))||o);
+/* pehle se bana QR 100 minute se purana ho to Razorpay use band kar deta hai: purana band karke naya banate hain */
+if(p.adv&&p.adv.t&&Date.now()-p.adv.t>6000000){var x1=find(String(o.id));if(x1){var h1=hget(x1),oq=h1.adv.qr;delete h1.adv;x1.hist=h1;advPost({action:"close",qr:oq}).catch(function(){});p=hget(x1)}}
+if(p.adv){var x0=find(String(o.id));if(!x0)return;var h0=hget(x0);h0.adv.open=true;x0.hist=h0;advStore(x0);render();alert("✅ QR खुल गया। अब ग्राहक को फ़ोन / WhatsApp / SMS करके पेमेंट के लिए कहिए।");return}
+advSeen[o.id]=1;
+advPost({action:"create",amount:advAmt(o),ref:o.no||o.id}).then(function(j){advSeen[o.id]=0;var x=find(String(o.id));if(!x||ns(x.status)!=="New"){advPost({action:"close",qr:j.qr}).catch(function(){});return}var h=hget(x);h.adv={qr:j.qr,img:j.img,oid:j.oid,key:j.key,amt:j.amt,open:true,t:Date.now()};x.hist=h;advStore(x);render();alert("✅ QR खुल गया। अब ग्राहक को फ़ोन / WhatsApp / SMS करके पेमेंट के लिए कहिए।")}).catch(function(e){advSeen[o.id]=0;alert("⚠ QR नहीं बना: "+e.message)})},"हाँ (Yes)")}
 function advVerify(o,manual){var a=hget(o).adv;if(!a)return;advPost({action:"status",qr:a.qr,oid:a.oid}).then(function(j){var x=find(String(o.id));if(!x)return;if(j.paid){var h=hget(x);h.paid=j.pid;x.hist=h;advStore(x);render()}else if(manual)alert("⏳ अभी पेमेंट नहीं आया")}).catch(function(e){if(manual)alert("⚠ जाँच नहीं हो पाई: "+e.message)})}
 var _advCard=card;
 card=function(o){var h=_advCard(o),H=hget(o),s=ns(o.status),x="",id=esc(o.id);
 if(s==="Cancelled"&&H.cnote)x='<div class="nt r" style="white-space:pre-wrap">📝 रद्द का नोट: '+esc(H.cnote)+'</div>';
-else if(advNeed(o)&&H.paid)x='<div class="nt g">✅ 3% एडवांस ₹'+esc(H.adv?H.adv.amt:advAmt(o))+' मिल गया (Razorpay: '+esc(H.paid)+')</div>';
-else if(advAdmPending(o))x='<div class="nt r">⏳ Order Pending – 3% एडवांस ₹'+advAmt(o)+' बाकी</div><div class="ab">'+(H.adv?'<button class="b5" data-advv="'+id+'">🔄 पेमेंट जाँचें (QR खुला है)</button>':'<button class="b1" data-advy="'+id+'">✅ Yes – ₹'+advAmt(o)+' का QR खोलें</button>')+'</div>';
+else if(advNeed(o)&&H.paid){var _av=H.adv&&H.adv.amt?Number(H.adv.amt):advAmt(o),_rs=Math.round((Number(o.total)-_av)*100)/100;x='<div class="nt g">✅ पेमेंट हो चुका – 3% एडवांस ₹'+esc(_av)+' जमा हो गया (Razorpay: '+esc(H.paid)+')<br>कुल ₹'+esc(o.total)+' − जमा ₹'+esc(_av)+' = <b>बाकी ₹'+esc(_rs)+'</b></div>'}
+else if(advAdmPending(o))x='<div class="nt r">⏳ Order Pending – 3% एडवांस ₹'+advAmt(o)+' बाकी</div><div class="ab">'+(H.adv&&H.adv.open!==false?'<button class="b5" data-advv="'+id+'">🔄 पेमेंट जाँचें (QR खुला है)</button>':'<button class="b1" data-advy="'+id+'">✅ Yes – ₹'+advAmt(o)+' का QR खोलें'+(H.adv?' (QR तैयार है)':'')+'</button>')+'</div>';
 return x?h.replace('<div class="otk">',function(m){return x+m}):h};
 document.getElementById("list").addEventListener("click",function(e){var y=e.target.closest("[data-advy]"),v=e.target.closest("[data-advv]"),b=y||v;if(!b)return;var o=find(b.getAttribute(y?"data-advy":"data-advv"));if(!o)return;if(y)advOpen(o);else advVerify(o,true)});
 var _advSet=setStatus;
@@ -1203,7 +1212,15 @@ openSheet('<h3>✖ '+esc(o.no||"")+' रद्द करने का नोट<
 document.getElementById("advnx").onclick=closeSheet;
 document.getElementById("advnk").onclick=function(){var t=document.getElementById("advnote").value.trim();if(!t){document.getElementById("advnm").textContent="⚠ पहले नोट लिखिए";return}closeSheet();
 askPw("✖ यह ऑर्डर रद्द करें? ("+(o.no||"")+") – पासवर्ड चाहिए",function(){var x=find(id);if(!x)return;var h=hget(x);h.cnote=t;x.hist=h;x.status="Cancelled";x.cancelby="Shop";hmark(x,"Cancelled");x.upd=new Date().toISOString();x._dirty=Date.now();var f={cancelby:"Shop",upd:x.upd,hist:JSON.stringify(hget(x))};if(offerRefund(x))f.offerref="1";save();post({action:"status",id:id,status:"Cancelled",fields:f});logO(x,"Cancelled");if(h.adv&&!h.paid)advPost({action:"close",qr:h.adv.qr}).catch(function(){});tab="Cancelled";render()})}};
+setInterval(function(){if(document.hidden)return;orders.filter(function(o){return advAdmPending(o)&&!hget(o).adv}).slice(0,3).forEach(advPrep)},5000);
 setInterval(function(){if(document.hidden)return;orders.filter(function(o){return advAdmPending(o)&&hget(o).adv}).slice(0,10).forEach(function(o){advVerify(o,false)})},20000);
+/* 24 ghante me 3% advance na aaye to order apne-aap radd (radd se pehle Razorpay se ek baar payment jaanch leta hai) */
+var advAutoBusy={};
+function advAuto(o){if(advAutoBusy[o.id])return;advAutoBusy[o.id]=1;var h0=hget(o);
+function cancel(){var x=find(String(o.id));advAutoBusy[o.id]=0;if(!x||ns(x.status)!=="New"||hget(x).paid)return;var h=hget(x);h.cnote="3% एडवांस 24 घंटे में नहीं आया, इसलिए ऑर्डर अपने-आप रद्द हो गया।";x.hist=h;x.status="Cancelled";x.cancelby="Shop";hmark(x,"Cancelled");x.upd=new Date().toISOString();x._dirty=Date.now();var f={cancelby:"Shop",upd:x.upd,hist:JSON.stringify(hget(x))};if(offerRefund(x))f.offerref="1";save();post({action:"status",id:x.id,status:"Cancelled",fields:f});logO(x,"Cancelled");if(h.adv&&!h.paid)advPost({action:"close",qr:h.adv.qr}).catch(function(){});render()}
+if(!h0.adv){cancel();return}
+advPost({action:"status",qr:h0.adv.qr,oid:h0.adv.oid}).then(function(j){var x=find(String(o.id));if(!x){advAutoBusy[o.id]=0;return}if(j.paid){advAutoBusy[o.id]=0;var h=hget(x);h.paid=j.pid;x.hist=h;advStore(x);render()}else cancel()}).catch(function(){advAutoBusy[o.id]=0})}
+setInterval(function(){if(document.hidden)return;orders.filter(function(o){var t=Date.parse(o.time);return advAdmPending(o)&&t&&Date.now()-t>86400000}).slice(0,3).forEach(advAuto)},60000);
 render();
 </script>
 </body>
