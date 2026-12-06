@@ -1277,5 +1277,55 @@ return _gSet.apply(this,arguments)};
 })();
 </script>
 
+<script id="kmshot">
+/* ===== 🔐 "पेमेंट मिल गया" – बिना स्क्रीनशॉट Done नहीं =====
+   - बटन दबाने पर Razorpay पेमेंट का स्क्रीनशॉट माँगा जाता है
+   - स्क्रीनशॉट पढ़कर देखा जाता है: ऑर्डर नंबर (ORN) या SKU, और 3% रकम – मिलान न हो तो साफ Error, पेमेंट Done नहीं होगा
+   - ग्राहक Razorpay से पेमेंट कर दे तो अपने-आप Done (पहले जैसा, 🔄 जाँच / अपने-आप जाँच) */
+(function(){
+var OCR_JS="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",busy=false;
+function loadOcr(){return new Promise(function(ok,no){if(window.Tesseract)return ok(window.Tesseract);var s=document.createElement("script");s.src=OCR_JS;s.onload=function(){window.Tesseract?ok(window.Tesseract):no(new Error("tool"))};s.onerror=function(){no(new Error("tool"))};document.head.appendChild(s)})}
+function readImg(file){return loadOcr().then(function(T){return T.recognize(file,"eng",{workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",langPath:"https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int"})}).then(function(r){return String(r&&r.data&&r.data.text||"")})}
+function hasNum(t,n){n=String(n||"").replace(/\D/g,"");if(!n)return false;return new RegExp("(^|\\D)"+n+"(\\D|$)").test(t)}
+function check(o,text){var t=String(text).replace(/(\d),(\d)/g,"$1$2"),ordOk=hasNum(t,o.no),skuOk=String(o.sku||"").trim()!==""&&hasNum(t,o.sku),amtOk=hasNum(t.replace(/\.00\b/g,""),advAmt(o)),miss=[];
+if(!ordOk&&!skuOk)miss.push("ऑर्डर नंबर "+(o.no||"")+(String(o.sku||"")!==""?" या SKU "+o.sku:""));
+if(!amtOk)miss.push("3% रकम ₹"+advAmt(o));
+return{ok:miss.length===0,miss:miss}}
+function ask(o){var id=String(o.id);
+openSheet('<h3>📷 '+esc(o.no||"")+' – पेमेंट का स्क्रीनशॉट लगाइए</h3><p>Razorpay का वह स्क्रीनशॉट लगाइए जिसमें पेमेंट आया दिख रहा हो। उसमें ऑर्डर नंबर '+esc(o.no||"")+(String(o.sku||"")!==""?' (या SKU '+esc(o.sku)+')':'')+' और ₹'+advAmt(o)+' साफ दिखना चाहिए।</p><input type="file" id="kmsf" accept="image/*" style="width:100%;font-size:15px;padding:8px"><div id="kmsm" style="margin-top:8px;font-weight:800"></div><div class="r"><button class="no" id="kmsx">बंद</button></div>');
+var m=document.getElementById("kmsm"),f=document.getElementById("kmsf");document.getElementById("kmsx").onclick=function(){if(!busy)closeSheet()};
+f.onchange=function(){var file=f.files&&f.files[0];if(!file||busy)return;
+if(!/^image\//.test(file.type)){m.style.color="#b91c1c";m.textContent="❌ Error: सिर्फ़ फोटो/स्क्रीनशॉट लगाइए";f.value="";return}
+if(file.size>15*1024*1024){m.style.color="#b91c1c";m.textContent="❌ Error: फोटो बहुत बड़ी है";f.value="";return}
+busy=true;f.disabled=true;m.style.color="#555";m.textContent="⏳ स्क्रीनशॉट जाँचा जा रहा है… (थोड़ा रुकिए)";
+readImg(file).then(function(txt){busy=false;f.disabled=false;var x=find(id);if(!x)return;
+if(ns(x.status)!=="New"||hget(x).paid){closeSheet();return}
+var r=check(x,txt);
+if(r.ok){closeSheet();advPaidSave(id,"दुकान ने जाँचा (स्क्रीनशॉट)");alert("✅ स्क्रीनशॉट सही मिला – 3% एडवांस माना गया। अब MUKESH_KUMAR से बिल बनाइए।")}
+else{m.style.color="#b91c1c";m.textContent="❌ Error: यह स्क्रीनशॉट सही नहीं है। इसमें "+r.miss.join(" और ")+" नहीं दिखा। पेमेंट आया हुआ सही स्क्रीनशॉट लगाइए।";f.value=""}
+}).catch(function(){busy=false;f.disabled=false;m.style.color="#b91c1c";m.textContent="❌ Error: स्क्रीनशॉट जाँचा नहीं जा सका (इंटरनेट देखिए) – पेमेंट Done नहीं माना गया। दोबारा कोशिश कीजिए।";f.value=""})}}
+document.getElementById("list").addEventListener("click",function(e){var b=e.target.closest("[data-advm]");if(!b)return;e.stopImmediatePropagation();e.stopPropagation();e.preventDefault();
+var o=find(b.getAttribute("data-advm"));if(!o||!advAdmPending(o))return;
+try{advVerify(o,false)}catch(x){}
+ask(o)},true);
+})();
+</script>
+
+<script id="kmautopay">
+/* ===== ⚡ ग्राहक Razorpay से 3% पेमेंट करे तो अपने-आप Done =====
+   - हर 5 सेकंड में (और पेज खुलते / वापस आते ही तुरंत) Razorpay से जाँच – हमें कुछ दबाना नहीं
+   - पेमेंट आते ही "✅ पेमेंट हो चुका" लग जाता है; फिर सिर्फ़ बिल बनाइए और आगे के स्टेप कीजिए */
+(function(){
+var busy={},told={};
+function one(o){var id=String(o.id);if(busy[id])return;var g=hget(o).go;if(!g||!g.oid)return;busy[id]=1;
+advStatus(g.oid).then(function(j){busy[id]=0;if(!j||!j.paid)return;var x=find(id);if(!x||hget(x).paid)return;advPaidSave(id,j.pid);
+if(!told[id]){told[id]=1;try{var d=document.createElement("div");d.textContent="✅ "+(x.no||"")+" – ग्राहक का 3% पेमेंट आ गया, अपने-आप Done। अब बिल बनाइए।";d.style.cssText="position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;background:#0a7a2f;color:#fff;font-weight:900;padding:12px 16px;border-radius:12px;max-width:92vw;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)";document.body.appendChild(d);setTimeout(function(){d.remove()},6000)}catch(e){}}
+}).catch(function(){busy[id]=0})}
+function sweep(){if(document.hidden)return;try{orders.filter(function(o){return advAdmPending(o)&&hget(o).go}).slice(0,10).forEach(one)}catch(e){}}
+setInterval(sweep,5000);setTimeout(sweep,1500);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)sweep()});window.addEventListener("focus",sweep);
+})();
+</script>
+
 </body>
 </html>
