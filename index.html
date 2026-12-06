@@ -1217,5 +1217,44 @@ advStatus(h0.go.oid).then(function(j){var x=find(String(o.id));if(!x){advAutoBus
 setInterval(function(){if(document.hidden)return;orders.filter(function(o){var t=Date.parse(o.time);return advAdmPending(o)&&t&&Date.now()-t>86400000}).slice(0,3).forEach(advAuto)},60000);
 render();
 </script>
+
+<script id="kmdp">
+/* ===== 💳 Cash on Delivery ऑर्डर पर ऑनलाइन पेमेंट (Razorpay) =====
+   - ऑर्डर Out For Delivery होते ही (Cash + घर डिलीवरी) ग्राहक के लिए ऑनलाइन पेमेंट अपने-आप खुल जाता है (hist.dp)
+   - पेमेंट आते ही hist.dpaid सेव होता है: यहाँ "✅ Online पेमेंट आ गया" दिखता है, कैश वाले में "💵 Cash"
+   - ऑनलाइन आया पैसा 💰 डिलीवरी वाले के "लेना बाकी" हिसाब में नहीं गिना जाता */
+(function(){
+var DP_API="https://kingmobileshophusainganj2.vercel.app/api/",dpBusy={},dpPB={};
+function dpCod(o){if(!o||String(o.sku)==="RECHARGE"||o.delivery!=="घर")return false;var p=String(o.payment||"").toLowerCase();return !p||p.indexOf("cash")>=0||p.indexOf("कैश")>=0||p.indexOf("नकद")>=0}
+function dpAdv(o){var h=hget(o);return(h.paid&&h.go&&h.go.amt)?(Number(h.go.amt)||0):0}
+function dpDue(o){return Math.max(0,Math.round(((jAmt(o)||0)-dpAdv(o))*100)/100)}
+/* hist लिखना: status नहीं भेजते, ताकि डिलीवरी बॉय का नया status पुराने से न बदल जाए */
+function dpStore(o,h){o.hist=h;save();post({action:"status",id:String(o.id),fields:{hist:JSON.stringify(h)}})}
+function dpCreate(o){var id=String(o.id);if(dpBusy[id])return;var a=dpDue(o);if(!(a>=1))return;dpBusy[id]=1;
+fetch(DP_API+"create-order",{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({amount:a,item:o.item,sku:o.sku==null?"":o.sku,qty:o.qty||1,name:o.name,mobile:tel10(o.mobile)})}).then(function(r){return r.json()}).then(function(j){dpBusy[id]=0;if(!j||!j.orderId)throw 0;var x=find(id);if(!x||ns(x.status)!=="OutForDelivery")return;var h=hget(x);if(h.dp||h.dpaid)return;h.dp={oid:j.orderId,key:j.key,amt:a,t:new Date().toISOString()};dpStore(x,h);render()}).catch(function(){dpBusy[id]=0})}
+function dpEnsure(){orders.forEach(function(o){if(ns(o.status)!=="OutForDelivery"||!dpCod(o)||dpBusy[o.id])return;var h=hget(o);if(h.dp||h.dpaid)return;dpCreate(o)})}
+function dpPoll1(o){var h0=hget(o),d=h0.dp;if(!d||h0.dpaid||dpPB[o.id])return;dpPB[o.id]=1;
+fetch(DP_API+"advance",{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"status",oid:d.oid})}).then(function(r){return r.json()}).then(function(j){dpPB[o.id]=0;if(j&&j.ok&&j.paid){var x=find(String(o.id));if(!x)return;var h=hget(x);if(h.dpaid)return;h.dpaid={pid:j.pid||"",t:new Date().toISOString(),amt:d.amt};dpStore(x,h);render()}}).catch(function(){dpPB[o.id]=0})}
+/* ---- ऑर्डर कार्ड ---- */
+function dpNote(o){var H=hget(o),s=ns(o.status),x="";
+if(H.dpaid){var a=H.dpaid.amt||(H.dp&&H.dp.amt)||"";x='<div class="nt g">✅ ऑनलाइन पेमेंट आ गया'+(a?' – ₹'+esc(a):'')+(H.dpaid.pid?' (Razorpay: '+esc(H.dpaid.pid)+')':'')+'<br>इसका पैसा डिलीवरी बॉय से नहीं लेना</div>';if(s==="DelCancelled"||s==="Cancelled")x+='<div class="nt r">⚠ डिलीवरी रद्द है पर ऑनलाइन पेमेंट आ चुका है – ग्राहक को पैसा वापस करना होगा</div>'}
+else if(dpCod(o)&&s==="OutForDelivery"&&H.dp)x='<div class="nt b">💳 ऑनलाइन पेमेंट खुला है (₹'+esc(H.dp.amt)+') – अभी नहीं आया<br>ग्राहक कैश भी दे सकता है</div>';
+else if(dpCod(o)&&s==="Done")x='<div class="nt w">💵 Cash पेमेंट – डिलीवरी बॉय से लेना है</div>';
+return x}
+var _cD=card;
+card=function(o){var h=_cD(o);try{var x=dpNote(o);if(x)h=h.replace('<div class="otk">',function(m){return x+m})}catch(e){}return h};
+var _pt=payTxt;
+payTxt=function(o){try{if(hget(o).dpaid)return"✅ Online पेमेंट आ गया (डिलीवरी पर)";if(dpCod(o)&&ns(o.status)==="Done")return"💵 Cash"}catch(e){}return _pt(o)};
+/* ---- जमा का हिसाब ---- */
+var _jC=jCash;
+jCash=function(o){try{if(hget(o).dpaid)return 0;var a=_jC(o);if(a>0){var ad=dpAdv(o);if(ad>0)a=Math.max(0,Math.round((a-ad)*100)/100)}return a}catch(e){return _jC(o)}};
+var _jB=jBox;
+jBox=function(b){var h=_jB.apply(this,arguments);try{var m=tel10(b.mobile),n=0,sm=0;orders.forEach(function(o){if(tel10(o.dboy)!==m||!jOkO(o))return;var s=ns(o.status);if(s!=="OutForDelivery"&&s!=="Done")return;var H=hget(o);if(H.dpaid){n++;sm+=Number(H.dpaid.amt)||0}});if(n)h=h.replace('<div class="jbr">',function(x){return '<div class="bxa" style="color:#0a5d24">💳 ऑनलाइन पेमेंट आया '+inr(sm)+' ('+n+' ऑर्डर) – इसका पैसा इससे नहीं लेना</div>'+x})}catch(e){}return h};
+setInterval(function(){if(document.hidden)return;dpEnsure()},15000);setTimeout(dpEnsure,3000);
+setInterval(function(){if(document.hidden)return;orders.filter(function(o){return ns(o.status)==="OutForDelivery"&&dpCod(o)&&hget(o).dp&&!hget(o).dpaid}).slice(0,8).forEach(dpPoll1)},12000);
+try{render()}catch(e){}
+})();
+</script>
+
 </body>
 </html>
