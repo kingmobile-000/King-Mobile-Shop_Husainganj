@@ -1256,5 +1256,26 @@ try{render()}catch(e){}
 })();
 </script>
 
+<script id="kmgate">
+/* ===== 🔒 Order आगे बढ़ाने के नियम =====
+   1) 3% एडवांस (₹5000+ ऑर्डर) जब तक नहीं आया – कोई भी बटन दबाओ, Error आएगा, ऑर्डर Pending ही रहेगा
+   2) एडवांस आने के बाद भी MUKESH_KUMAR से बिल बने बिना आगे नहीं (Error)
+   3) बिल बनने के बाद हर स्टेप के बीच 5-5 मिनट का इंतज़ार – गलती से बार-बार क्लिक पर सब ऑप्शन आगे नहीं बढ़ेंगे */
+(function(){
+var GAP=5*60*1000,_gSet=setStatus;
+function lastAt(o){var h=hget(o),s=ns(o.status),t=Date.parse(h[s]||"");if(!t)t=Date.parse(o.upd||"");return t||0}
+function fmtLeft(ms){var s=Math.ceil(ms/1000),m=Math.floor(s/60);s=s%60;return m+" मिनट "+(s<10?"0":"")+s+" सेकंड"}
+setStatus=function(id,s,pick){var o=find(id);if(!o||s==="Cancelled"||(typeof isRc==="function"&&isRc(o)))return _gSet.apply(this,arguments);
+var st=ns(o.status);
+if(st==="New"){
+if(advAdmPending(o)){alert("❌ Error: "+(o.no||"")+" – 3% एडवांस ₹"+advAmt(o)+" अभी बाकी है।\n\nजब तक यह पेमेंट पूरा नहीं होता, ऑर्डर Pending ही रहेगा और आगे नहीं बढ़ेगा।\nपेमेंट Done होने के बाद ही आगे जा सकते हैं।");try{advVerify(o,false)}catch(e){}return}
+if(!String(o.billno||"").trim()){alert("❌ Error: "+(o.no||"")+" का बिल अभी MUKESH_KUMAR से नहीं बना है।\n\nपहले बिल बनाइए, उसके बाद ही आगे बढ़ पाएँगे।\n(बिल बनाकर 🔄 रिफ्रेश कीजिए, फिर Confirm दबाइए)");return}
+return _gSet.apply(this,arguments)}
+var t=lastAt(o),left=t?GAP-(Date.now()-t):0;
+if(left>0){alert("⏳ थोड़ा रुकिए – "+(o.no||"")+" का अगला स्टेप "+fmtLeft(left)+" बाद होगा।\n\nहर स्टेप के बीच 5 मिनट का इंतज़ार रखा गया है ताकि गलती से क्लिक होने पर सारे ऑप्शन आगे न बढ़ जाएँ।");return}
+return _gSet.apply(this,arguments)};
+})();
+</script>
+
 </body>
 </html>
