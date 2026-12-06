@@ -176,6 +176,7 @@ html:has(#ov.on),body:has(#ov.on){overflow:hidden}
 .jtop{margin-top:10px;background:#fff7e6;border:2px solid #f5c58a;border-radius:10px;padding:9px 10px;font-weight:900;font-size:14px;color:#7a3e00}.jtop b{color:#b42410;font-size:18px}
 </style>
 <style id="kmstcss">.kmst{flex:none;margin-left:auto;width:66px;text-align:center;cursor:pointer}.kmst img{display:block;width:66px;height:66px;object-fit:cover;border-radius:8px;border:1.5px solid #0b57d0;background:#eee}.kmst small{display:block;font-size:10px;font-weight:800;color:#0b57d0;line-height:1.2;margin-top:3px}.kmse{font-size:26px}</style>
+<style id="kmclr">.kmclr{display:inline-block;margin:2px 0 0 6px;padding:1px 9px;border-radius:10px;background:#fff3cd;border:1px solid #f0c36d;color:#7a4b00;font-size:12px;font-weight:800;vertical-align:middle}</style>
 </head>
 <body>
 <header>
@@ -273,11 +274,12 @@ try{navigator.clipboard.writeText(t)}catch(x){var q=document.createElement("text
 c.textContent="✓ कॉपी हो गया";setTimeout(function(){c.textContent="📋 कॉपी"},1500)});
 document.getElementById("list").addEventListener("click",function(e){var c=e.target.closest("[data-pvset]");if(!c)return;e.preventDefault();var id=c.getAttribute("data-pvset"),v=prompt("ग्राहक का 6 अंक का पिन कोड लिखिए (कॉल करके पूछ लीजिए):","");if(v===null)return;v=String(v).replace(/\D/g,"");if(v.length!==6){alert("⚠ पिन 6 अंक का होना चाहिए");return}var m=pvGet();m[id]=v;try{localStorage.setItem("kms_pin_ov",JSON.stringify(m))}catch(x){}render()});
 function payTxt(o){var p=String(o.payment||"");if(p==="UPI")return"✅ UPI Done";if(p==="Razorpay")return"✅ Razorpay Paid";if(p.toLowerCase().indexOf("cash")>=0)return"💵 Cash";return p||"—"}
+function kmItemNm(o){var t=String(o.item||""),m=/\[([^\]]+)\]/.exec(t),c=m?m[1].trim():"",n=t.replace(/\s*\[[^\]]+\]/g,"").replace(/\s+/g," ").trim();return esc(n)+(c?'<span class="kmclr">\uD83C\uDFA8 '+esc(c)+'</span>':'')}
 function card(o){
 var M=num(o.mrate),R=num(o.rate),im=o.thumb?'<img src="'+esc(o.thumb)+'" alt="">':'📦',m=tel10(o.mobile),pn=pinOf(o),fin=isFinal(o);
 var h='<div class="oc ocg"><div class="oh"><div><div class="oid">'+(o.no?esc(o.no):'#'+esc(o.id)+(getUrl()?' <span style="font-size:11px;color:#888">(नंबर आ रहा है…)</span>':''))+(pn?'<span class="pc">📍 PIN '+esc(pn)+'</span>':'')+'</div><div class="otm">'+esc(fmt(o.time))+'</div></div><span class="st '+stCls(ns(o.status))+'">'+esc(SL[ns(o.status)]||o.status)+'</span></div>';
 h+='<div class="otk">'+trk(o)+(typeof kmRisk==='function'?kmRisk(o):'')+'</div>';
-h+='<div class="sec si"><div class="sl">🛒 आइटम की पूरी जानकारी</div><div class="it"><div class="th">'+im+'</div><div><div class="in">'+esc(o.item)+'</div><div class="pr">'+(M!==null?'<span class="pm">'+inr(M)+'</span>':'')+(R!==null?'<span class="pg">'+inr(R)+'</span>':'')+'</div>';
+h+='<div class="sec si"><div class="sl">🛒 आइटम की पूरी जानकारी</div><div class="it"><div class="th">'+im+'</div><div><div class="in">'+kmItemNm(o)+'</div><div class="pr">'+(M!==null?'<span class="pm">'+inr(M)+'</span>':'')+(R!==null?'<span class="pg">'+inr(R)+'</span>':'')+'</div>';
 h+='<div class="ch">'+(o.sku!==""&&o.sku!=null?'<span class="cp">SKU: '+esc(o.sku)+'</span>':'')+(o.warranty?'<span class="cp w">🛡 '+esc(o.warranty)+'</span>':'')+(o.stock?'<span class="cp">Stock: '+esc(o.stock)+'</span>':'')+'<span class="cp">मात्रा: '+esc(o.qty||1)+'</span></div></div>'+(o.shot?'<div class="kmst" data-shot="'+esc(o.id)+'" data-no="'+esc(o.no||"")+'">'+(o.sthumb?'<img alt="" src="'+esc(o.sthumb)+'">':'<span class="kmse">📷</span>')+'<small>पेमेंट का फोटो</small></div>':'')+'</div>';
 var T=(o.total!==""&&o.total!=null)?num(o.total):(R!==null?R*(num(o.qty)||1):null),OF=num(o.offer)||0,RF=String(o.offerref)==="1";
 h+='<div class="tot"><span>कुल रकम</span><span>'+(T!==null?inr(T):"—")+'</span></div>';
@@ -626,7 +628,7 @@ if(s==="DelCancelled")return"❌ डिलीवरी पर रद्द (ड�
 if(s==="Cancelled")return o.cancelby==="Shop"?"❌ दुकान की तरफ़ से रद्द":"❌ ग्राहक ने खुद रद्द किया";
 return"⏳ "+(SL[s]||s)}
 function kmOrd(o){var T=(o.total!==""&&o.total!=null)?num(o.total):null;
-return'<div class="oc"><div class="oh"><div><div class="oid">'+esc(o.no||"#"+o.id)+'</div><div class="otm">'+esc(fmt(o.time))+'</div></div><span class="st '+stCls(ns(o.status))+'">'+esc(SL[ns(o.status)]||o.status)+'</span></div><div class="sec"><div class="sl">🛒 क्या मँगवाया</div><div class="in">'+esc(o.item)+'</div><div class="ch"><span class="cp">मात्रा: '+esc(o.qty||1)+'</span>'+(T!==null?'<span class="cp w">'+inr(T)+'</span>':'')+'<span class="cp">'+(o.delivery==="घर"?"🚚 घर पर":"🏪 दुकान से")+'</span><span class="cp">'+esc(payTxt(o))+'</span></div><div class="kv" style="margin-top:8px"><span>स्थिति</span><span>'+kmWhy(o)+'</span></div></div></div>'}
+return'<div class="oc"><div class="oh"><div><div class="oid">'+esc(o.no||"#"+o.id)+'</div><div class="otm">'+esc(fmt(o.time))+'</div></div><span class="st '+stCls(ns(o.status))+'">'+esc(SL[ns(o.status)]||o.status)+'</span></div><div class="sec"><div class="sl">🛒 क्या मँगवाया</div><div class="in">'+kmItemNm(o)+'</div><div class="ch"><span class="cp">मात्रा: '+esc(o.qty||1)+'</span>'+(T!==null?'<span class="cp w">'+inr(T)+'</span>':'')+'<span class="cp">'+(o.delivery==="घर"?"🚚 घर पर":"🏪 दुकान से")+'</span><span class="cp">'+esc(payTxt(o))+'</span></div><div class="kv" style="margin-top:8px"><span>स्थिति</span><span>'+kmWhy(o)+'</span></div></div></div>'}
 function drawCust(){var q=document.getElementById("q").value.trim().toLowerCase(),G=kmGroups(),h="";
 if(custSel){var g=null;G.forEach(function(x){if(x.m===custSel)g=x});
  if(!g){custSel="";drawCust();return}
@@ -842,61 +844,36 @@ if(k==="del"){var id=b.getAttribute("data-jid");askYes("✖ यह जमा ह
 jfetch();
 </script>
 <script id="kmshot">
-/* ===== 🔐 "पेमेंट मिल गया" – बिना स्क्रीनशॉट Done नहीं =====
-   - फोटो को सीधे Paste (Ctrl+V / टच करके Paste) कर सकते हैं – WhatsApp से कॉपी करो, यहाँ पेस्ट; डाउनलोड नहीं करना
-   - Razorpay का स्क्रीनशॉट: ऑर्डर नंबर या SKU + 3% रकम मिलनी चाहिए
-   - Google Pay / PhonePe / Paytm / कोई भी UPI स्क्रीनशॉट: रकम + सफल (Success) + 12 अंक का UPI Ref/UTR नंबर; वही नंबर दोबारा किसी और ऑर्डर पर नहीं चलेगा
-   - ग्राहक Razorpay से पेमेंट करे तो अपने-आप Done (kmautopay) */
+/* ===== KM: ग्राहक का पेमेंट स्क्रीनशॉट देखना ===== */
 (function(){
-var OCR_JS="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",busy=false,cur=null;
-function loadOcr(){return new Promise(function(ok,no){if(window.Tesseract)return ok(window.Tesseract);var s=document.createElement("script");s.src=OCR_JS;s.onload=function(){window.Tesseract?ok(window.Tesseract):no(new Error("tool"))};s.onerror=function(){no(new Error("tool"))};document.head.appendChild(s)})}
-function ocr(img){return loadOcr().then(function(T){return T.recognize(img,"eng",{workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",langPath:"https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int"})}).then(function(r){return String(r&&r.data&&r.data.text||"")})}
-/* स्कैनिंग बेहतर: फोटो को बड़ा करके, ग्रे + कॉन्ट्रास्ट बढ़ाकर पढ़ते हैं (छोटे / धुंधले स्क्रीनशॉट भी पढ़े जाएँ) */
-function prep(file){return new Promise(function(ok){try{var u=URL.createObjectURL(file),im=new Image();im.onload=function(){try{var w=im.naturalWidth,h=im.naturalHeight,k=w<1600?1600/w:(w>2600?2600/w:1);if(k*h>5000)k=Math.min(k,5000/h);var c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);var x=c.getContext("2d");x.drawImage(im,0,0,c.width,c.height);var d=x.getImageData(0,0,c.width,c.height),a=d.data,i,g,lo=255,hi=0;
-for(i=0;i<a.length;i+=4){g=a[i]*.299+a[i+1]*.587+a[i+2]*.114;a[i]=a[i+1]=a[i+2]=g;if(g<lo)lo=g;if(g>hi)hi=g}
-var sp=Math.max(1,hi-lo),dark=0;for(i=0;i<a.length;i+=4){g=(a[i]-lo)*255/sp;a[i]=a[i+1]=a[i+2]=g;if(g<110)dark++}
-if(dark>a.length/8){for(i=0;i<a.length;i+=4){a[i]=a[i+1]=a[i+2]=255-a[i]}}
-x.putImageData(d,0,0);URL.revokeObjectURL(u);c.toBlob(function(b){ok(b||file)},"image/png")}catch(e){URL.revokeObjectURL(u);ok(file)}};im.onerror=function(){URL.revokeObjectURL(u);ok(file)};im.src=u}catch(e){ok(file)}})}
-function hasNum(t,n){n=String(n||"").replace(/\D/g,"");if(!n)return false;return new RegExp("(^|\\D)"+n+"(\\D|$)").test(t)}
-function refOf(t){var m=String(t).match(/(^|\D)(\d{12})(?!\d)/);return m?m[2]:""}
-function used(o,ref){return !!ref&&orders.some(function(x){return String(x.id)!==String(o.id)&&String(hget(x).paid||"").indexOf(ref)>=0})}
-function check(o,text){var t=String(text).replace(/(\d),(\d)/g,"$1$2"),t2=t.replace(/\.\d\d\b/g,""),amt=advAmt(o),amtOk=hasNum(t2,amt),ordOk=hasNum(t,o.no),skuOk=String(o.sku||"").trim()!==""&&hasNum(t,o.sku),sucOk=/success|paid|complet|received|सफल/i.test(t),ref=refOf(t);
-if(amtOk&&(ordOk||skuOk))return{ok:true,how:"Razorpay"};
-if(amtOk&&sucOk&&ref){if(used(o,ref))return{ok:false,miss:["यही UPI नंबर "+ref+" किसी दूसरे ऑर्डर पर पहले लग चुका है (पुराना स्क्रीनशॉट नहीं चलेगा)"],dup:true};return{ok:true,how:"UPI",ref:ref}}
-var miss=[];if(!amtOk)miss.push("3% रकम ₹"+amt);
-if(!(ordOk||skuOk)&&!(sucOk&&ref)){miss.push("(Razorpay: ऑर्डर नंबर "+(o.no||"")+(String(o.sku||"")!==""?" या SKU "+o.sku:"")+") या (UPI: Success + 12 अंक का UPI Ref/UTR नंबर)")}
-return{ok:false,miss:miss}}
-function msg(c,t){var m=document.getElementById("kmsm");if(m){m.style.color=c;m.textContent=t}}
-function run(file){if(busy||!cur)return;var id=cur;
-if(!file||!/^image\//.test(file.type||"")){msg("#b91c1c","❌ Error: सिर्फ़ फोटो/स्क्रीनशॉट लगाइए");return}
-if(file.size>15*1024*1024){msg("#b91c1c","❌ Error: फोटो बहुत बड़ी है");return}
-busy=true;msg("#555","⏳ स्क्रीनशॉट स्कैन हो रहा है… (थोड़ा रुकिए)");
-try{var pv=document.getElementById("kmsp");if(pv){pv.src=URL.createObjectURL(file);pv.style.display="block"}}catch(e){}
-function done(txt,orig){var x=find(id);if(!x)return true;if(ns(x.status)!=="New"||hget(x).paid){closeSheet();return true}
-var r=check(x,txt);if(r.ok){closeSheet();advPaidSave(id,"दुकान ने जाँचा (स्क्रीनशॉट"+(r.ref?" – UPI "+r.ref:"")+")");alert("✅ स्क्रीनशॉट सही मिला – 3% एडवांस माना गया। अब MUKESH_KUMAR से बिल बनाइए।");return true}
-if(orig||r.dup){msg("#b91c1c","❌ Error: यह स्क्रीनशॉट सही नहीं है। "+(r.dup?r.miss[0]:"इसमें "+r.miss.join(" और ")+" नहीं दिखा")+"। पेमेंट आया हुआ सही स्क्रीनशॉट लगाइए।");return true}
-return false}
-prep(file).then(function(b){return ocr(b)}).then(function(t1){if(done(t1,false))return t1;msg("#555","⏳ एक बार और ध्यान से स्कैन हो रहा है…");return ocr(file).then(function(t2){done(t1+"\n"+t2,true)})}).then(function(){busy=false;var f=document.getElementById("kmsf");if(f)f.value=""}).catch(function(){busy=false;msg("#b91c1c","❌ Error: स्क्रीनशॉट जाँचा नहीं जा सका (इंटरनेट देखिए) – पेमेंट Done नहीं माना गया। दोबारा कोशिश कीजिए।")})}
-function imgFrom(e){var it=(e.clipboardData&&e.clipboardData.items)||[],i;for(i=0;i<it.length;i++){if(it[i].type&&it[i].type.indexOf("image/")===0)return it[i].getAsFile()}return null}
-document.addEventListener("paste",function(e){if(!cur||!document.getElementById("kmsm"))return;var f=imgFrom(e);if(f){e.preventDefault();run(f)}else{e.preventDefault();msg("#b91c1c","❌ क्लिपबोर्ड में फोटो नहीं है। WhatsApp में फोटो पर 'कॉपी' करके फिर पेस्ट कीजिए।")}},true);
-function ask(o){cur=String(o.id);var id=cur;
-openSheet('<h3>📷 '+esc(o.no||"")+' – पेमेंट का स्क्रीनशॉट लगाइए</h3><p>Razorpay / Google Pay / PhonePe / Paytm – किसी भी UPI का स्क्रीनशॉट चलेगा। उसमें <b>₹'+advAmt(o)+'</b> और पेमेंट सफल दिखना चाहिए (Razorpay में ऑर्डर नंबर '+esc(o.no||"")+(String(o.sku||"")!==""?' या SKU '+esc(o.sku):'')+', UPI में 12 अंक का UPI Ref/UTR नंबर)।</p>'
-+'<div id="kmsz" contenteditable="true" inputmode="none" style="border:2px dashed #e63c1f;border-radius:12px;padding:16px 8px;text-align:center;font-weight:900;font-size:16px;color:#b42410;background:#fff4f1;min-height:54px;outline:none">📋 यहाँ टच करके <u>Paste</u> दबाइए (या Ctrl+V)</div>'
-+'<button type="button" id="kmspb" style="width:100%;margin-top:8px;border:0;background:#2563eb;color:#fff;border-radius:12px;padding:12px;font-size:16px;font-weight:900">📋 कॉपी की हुई फोटो Paste करें</button>'
-+'<div style="text-align:center;margin:8px 0;color:#777;font-weight:700">या</div><input type="file" id="kmsf" accept="image/*" style="width:100%;font-size:15px;padding:8px">'
-+'<img id="kmsp" alt="" style="display:none;max-width:100%;max-height:200px;margin:8px auto;border-radius:8px"><div id="kmsm" style="margin-top:8px;font-weight:800"></div><div class="r"><button class="no" id="kmsx">बंद</button></div>');
-var z=document.getElementById("kmsz");
-z.oninput=function(){z.innerHTML="📋 यहाँ टच करके <u>Paste</u> दबाइए (या Ctrl+V)"};z.onkeydown=function(e){if(!(e.ctrlKey||e.metaKey))e.preventDefault()};
-document.getElementById("kmsx").onclick=function(){if(!busy){cur=null;closeSheet()}};
-document.getElementById("kmsf").onchange=function(){var f=this.files&&this.files[0];if(f)run(f)};
-document.getElementById("kmspb").onclick=function(){if(!navigator.clipboard||!navigator.clipboard.read){msg("#b91c1c","⚠ इस ब्राउज़र में बटन से पेस्ट नहीं होता – ऊपर वाले डिब्बे को टच करके Paste दबाइए (या Ctrl+V)");z.focus();return}
-navigator.clipboard.read().then(function(L){var i,j;for(i=0;i<L.length;i++){for(j=0;j<L[i].types.length;j++){if(L[i].types[j].indexOf("image/")===0){var ty=L[i].types[j];return L[i].getType(ty).then(function(b){run(new File([b],"paste.png",{type:b.type||ty}))})}}}
-msg("#b91c1c","❌ क्लिपबोर्ड में फोटो नहीं है। पहले फोटो 'कॉपी' कीजिए।")}).catch(function(){msg("#b91c1c","⚠ पेस्ट की अनुमति नहीं मिली – ऊपर वाले डिब्बे को टच करके Paste दबाइए (या Ctrl+V)");z.focus()})}}
-document.getElementById("list").addEventListener("click",function(e){var b=e.target.closest("[data-advm]");if(!b)return;e.stopImmediatePropagation();e.stopPropagation();e.preventDefault();
-var o=find(b.getAttribute("data-advm"));if(!o||!advAdmPending(o))return;
-try{advVerify(o,false)}catch(x){}
-ask(o)},true);
+if(window.__kmShotAdm)return;window.__kmShotAdm=1;
+function E(i){return document.getElementById(i)}
+function ov(h){var d=E("kmshov");if(d)d.remove();d=document.createElement("div");d.id="kmshov";
+ d.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:12px";
+ d.innerHTML='<div style="background:#fff;color:#111;border-radius:14px;width:100%;max-width:460px;max-height:94vh;overflow:auto;padding:14px;text-align:center">'+h+'<button id="kmshx" style="margin-top:12px;width:100%;border:0;border-radius:10px;padding:12px;font-size:16px;font-weight:900;background:#6b7280;color:#fff">बंद करें</button></div>';
+ document.body.appendChild(d);E("kmshx").onclick=function(){d.remove()};d.addEventListener("click",function(e){if(e.target===d)d.remove()})}
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
+document.addEventListener("click",function(ev){
+ var a=ev.target.closest&&ev.target.closest("[data-shot]");if(!a)return;ev.preventDefault();ev.stopPropagation();
+ var id=a.getAttribute("data-shot"),no=a.getAttribute("data-no"),o={};
+ try{o=orders.filter(function(x){return String(x.id)===String(id)})[0]||{}}catch(e){}
+ var head='<div style="font-size:16px;font-weight:900">ऑर्डर नंबर: <span style="color:#e63c1f">'+esc(no||o.no||id)+'</span></div>'+
+  '<div style="font-size:13px;color:#444;font-weight:700;margin:4px 0 8px">ऑर्डर का समय: '+esc(fmt(o.time))+(o.total!==undefined&&o.total!==""?' · रकम: '+inr(o.total):'')+'</div>';
+ ov(head+'<div style="margin:18px 0;font-weight:800">⏳ स्क्रीनशॉट आ रहा है…</div>');
+ var u=getUrl();
+ if(!u){ov(head+'<div style="margin:14px 0;color:#b42410;font-weight:800">Google Script का लिंक नहीं मिला</div>');return}
+ fetch(u+(u.indexOf("?")<0?"?":"&")+"action=shot&id="+encodeURIComponent(id)+"&no="+encodeURIComponent(no||o.no||"")+"&pin="+encodeURIComponent(getPin())+"&t="+Date.now())
+ .then(function(r){return r.json()}).then(function(j){
+  if(j&&j.ok&&j.data){
+   var line="";
+   if(j.photoTime){var pt=new Date(j.photoTime),ot=new Date(o.time);
+    if(!isNaN(pt)&&!isNaN(ot)){line=sameDay(pt,ot)?'<div style="color:#16a34a;font-weight:800;margin:6px 0">✔ फोटो की तारीख = ऑर्डर की तारीख ('+esc(pt.toLocaleDateString("en-IN"))+')</div>':'<div style="color:#dc2626;font-weight:800;margin:6px 0">⚠ फोटो की तारीख '+esc(pt.toLocaleDateString("en-IN"))+' है, ऑर्डर '+esc(ot.toLocaleDateString("en-IN"))+' का है</div>'}}
+   ov(head+line+'<div style="font-size:12px;color:#555;font-weight:700;margin:4px 0">देखिए: स्क्रीनशॉट में यही ऑर्डर नंबर, आज की तारीख और सही रकम दिख रही है या नहीं</div><img src="'+j.data+'" style="max-width:100%;border:1px solid #ccc;border-radius:8px" alt="">');
+  }else if(j&&j.gone)ov(head+'<div style="margin:14px 0;color:#555;font-weight:800;line-height:1.6">ℹ डिलीवरी Done के 3 दिन बाद यह फोटो अपने-आप हटा दिया गया है।</div>');else ov(head+'<div style="margin:14px 0;color:#b42410;font-weight:800;line-height:1.6">इस ऑर्डर का स्क्रीनशॉट सर्वर में नहीं मिला।<br><span style="font-size:12px;color:#555">(ग्राहक ने नहीं लगाया, या Google Script में स्क्रीनशॉट वाला हिस्सा अभी जुड़ा नहीं है)</span></div>')
+ }).catch(function(){ov(head+'<div style="margin:14px 0;color:#b42410;font-weight:800">⚠ सर्वर तक नहीं पहुँचा, नेट जाँचिए</div>')})
+},true);
 })();
+
 </script>
 <style id="kfbadm">
 .cbar button{min-width:0;font-size:12px!important;line-height:1.25;padding:10px 2px!important}
@@ -1278,101 +1255,6 @@ jBox=function(b){var h=_jB.apply(this,arguments);try{var m=tel10(b.mobile),n=0,s
 setInterval(function(){if(document.hidden)return;dpEnsure()},15000);setTimeout(dpEnsure,3000);
 setInterval(function(){if(document.hidden)return;orders.filter(function(o){return ns(o.status)==="OutForDelivery"&&dpCod(o)&&hget(o).dp&&!hget(o).dpaid}).slice(0,8).forEach(dpPoll1)},12000);
 try{render()}catch(e){}
-})();
-</script>
-
-<script id="kmgate">
-/* ===== 🔒 Order आगे बढ़ाने के नियम =====
-   1) 3% एडवांस (₹5000+ ऑर्डर) जब तक नहीं आया – कोई भी बटन दबाओ, Error आएगा, ऑर्डर Pending ही रहेगा
-   2) एडवांस आने के बाद भी MUKESH_KUMAR से बिल बने बिना आगे नहीं (Error)
-   3) बिल बनने के बाद हर स्टेप के बीच 5-5 मिनट का इंतज़ार – गलती से बार-बार क्लिक पर सब ऑप्शन आगे नहीं बढ़ेंगे */
-(function(){
-var GAP=5*60*1000,_gSet=setStatus;
-function lastAt(o){var h=hget(o),s=ns(o.status),t=Date.parse(h[s]||"");if(!t)t=Date.parse(o.upd||"");return t||0}
-function fmtLeft(ms){var s=Math.ceil(ms/1000),m=Math.floor(s/60);s=s%60;return m+" मिनट "+(s<10?"0":"")+s+" सेकंड"}
-setStatus=function(id,s,pick){var o=find(id);if(!o||s==="Cancelled"||(typeof isRc==="function"&&isRc(o)))return _gSet.apply(this,arguments);
-var st=ns(o.status);
-if(st==="New"){
-if(advAdmPending(o)){alert("❌ Error: "+(o.no||"")+" – 3% एडवांस ₹"+advAmt(o)+" अभी बाकी है।\n\nजब तक यह पेमेंट पूरा नहीं होता, ऑर्डर Pending ही रहेगा और आगे नहीं बढ़ेगा।\nपेमेंट Done होने के बाद ही आगे जा सकते हैं।");try{advVerify(o,false)}catch(e){}return}
-if(!String(o.billno||"").trim()){alert("❌ Error: "+(o.no||"")+" का बिल अभी MUKESH_KUMAR से नहीं बना है।\n\nपहले बिल बनाइए, उसके बाद ही आगे बढ़ पाएँगे।\n(बिल बनाकर 🔄 रिफ्रेश कीजिए, फिर Confirm दबाइए)");return}
-return _gSet.apply(this,arguments)}
-var t=lastAt(o),left=t?GAP-(Date.now()-t):0;
-if(left>0){alert("⏳ थोड़ा रुकिए – "+(o.no||"")+" का अगला स्टेप "+fmtLeft(left)+" बाद होगा।\n\nहर स्टेप के बीच 5 मिनट का इंतज़ार रखा गया है ताकि गलती से क्लिक होने पर सारे ऑप्शन आगे न बढ़ जाएँ।");return}
-return _gSet.apply(this,arguments)};
-})();
-</script>
-
-<script id="kmshot">
-/* ===== 🔐 "पेमेंट मिल गया" – बिना स्क्रीनशॉट Done नहीं =====
-   - फोटो को सीधे Paste (Ctrl+V / टच करके Paste) कर सकते हैं – WhatsApp से कॉपी करो, यहाँ पेस्ट; डाउनलोड नहीं करना
-   - Razorpay का स्क्रीनशॉट: ऑर्डर नंबर या SKU + 3% रकम मिलनी चाहिए
-   - Google Pay / PhonePe / Paytm / कोई भी UPI स्क्रीनशॉट: रकम + सफल (Success) + 12 अंक का UPI Ref/UTR नंबर; वही नंबर दोबारा किसी और ऑर्डर पर नहीं चलेगा
-   - ग्राहक Razorpay से पेमेंट करे तो अपने-आप Done (kmautopay) */
-(function(){
-var OCR_JS="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",busy=false,cur=null;
-function loadOcr(){return new Promise(function(ok,no){if(window.Tesseract)return ok(window.Tesseract);var s=document.createElement("script");s.src=OCR_JS;s.onload=function(){window.Tesseract?ok(window.Tesseract):no(new Error("tool"))};s.onerror=function(){no(new Error("tool"))};document.head.appendChild(s)})}
-function ocr(img){return loadOcr().then(function(T){return T.recognize(img,"eng",{workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",langPath:"https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int"})}).then(function(r){return String(r&&r.data&&r.data.text||"")})}
-/* स्कैनिंग बेहतर: फोटो को बड़ा करके, ग्रे + कॉन्ट्रास्ट बढ़ाकर पढ़ते हैं (छोटे / धुंधले स्क्रीनशॉट भी पढ़े जाएँ) */
-function prep(file){return new Promise(function(ok){try{var u=URL.createObjectURL(file),im=new Image();im.onload=function(){try{var w=im.naturalWidth,h=im.naturalHeight,k=w<1600?1600/w:(w>2600?2600/w:1);if(k*h>5000)k=Math.min(k,5000/h);var c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);var x=c.getContext("2d");x.drawImage(im,0,0,c.width,c.height);var d=x.getImageData(0,0,c.width,c.height),a=d.data,i,g,lo=255,hi=0;
-for(i=0;i<a.length;i+=4){g=a[i]*.299+a[i+1]*.587+a[i+2]*.114;a[i]=a[i+1]=a[i+2]=g;if(g<lo)lo=g;if(g>hi)hi=g}
-var sp=Math.max(1,hi-lo),dark=0;for(i=0;i<a.length;i+=4){g=(a[i]-lo)*255/sp;a[i]=a[i+1]=a[i+2]=g;if(g<110)dark++}
-if(dark>a.length/8){for(i=0;i<a.length;i+=4){a[i]=a[i+1]=a[i+2]=255-a[i]}}
-x.putImageData(d,0,0);URL.revokeObjectURL(u);c.toBlob(function(b){ok(b||file)},"image/png")}catch(e){URL.revokeObjectURL(u);ok(file)}};im.onerror=function(){URL.revokeObjectURL(u);ok(file)};im.src=u}catch(e){ok(file)}})}
-function hasNum(t,n){n=String(n||"").replace(/\D/g,"");if(!n)return false;return new RegExp("(^|\\D)"+n+"(\\D|$)").test(t)}
-function refOf(t){var m=String(t).match(/(^|\D)(\d{12})(?!\d)/);return m?m[2]:""}
-function used(o,ref){return !!ref&&orders.some(function(x){return String(x.id)!==String(o.id)&&String(hget(x).paid||"").indexOf(ref)>=0})}
-function check(o,text){var t=String(text).replace(/(\d),(\d)/g,"$1$2"),t2=t.replace(/\.\d\d\b/g,""),amt=advAmt(o),amtOk=hasNum(t2,amt),ordOk=hasNum(t,o.no),skuOk=String(o.sku||"").trim()!==""&&hasNum(t,o.sku),sucOk=/success|paid|complet|received|सफल/i.test(t),ref=refOf(t);
-if(amtOk&&(ordOk||skuOk))return{ok:true,how:"Razorpay"};
-if(amtOk&&sucOk&&ref){if(used(o,ref))return{ok:false,miss:["यही UPI नंबर "+ref+" किसी दूसरे ऑर्डर पर पहले लग चुका है (पुराना स्क्रीनशॉट नहीं चलेगा)"],dup:true};return{ok:true,how:"UPI",ref:ref}}
-var miss=[];if(!amtOk)miss.push("3% रकम ₹"+amt);
-if(!(ordOk||skuOk)&&!(sucOk&&ref)){miss.push("(Razorpay: ऑर्डर नंबर "+(o.no||"")+(String(o.sku||"")!==""?" या SKU "+o.sku:"")+") या (UPI: Success + 12 अंक का UPI Ref/UTR नंबर)")}
-return{ok:false,miss:miss}}
-function msg(c,t){var m=document.getElementById("kmsm");if(m){m.style.color=c;m.textContent=t}}
-function run(file){if(busy||!cur)return;var id=cur;
-if(!file||!/^image\//.test(file.type||"")){msg("#b91c1c","❌ Error: सिर्फ़ फोटो/स्क्रीनशॉट लगाइए");return}
-if(file.size>15*1024*1024){msg("#b91c1c","❌ Error: फोटो बहुत बड़ी है");return}
-busy=true;msg("#555","⏳ स्क्रीनशॉट स्कैन हो रहा है… (थोड़ा रुकिए)");
-try{var pv=document.getElementById("kmsp");if(pv){pv.src=URL.createObjectURL(file);pv.style.display="block"}}catch(e){}
-function done(txt,orig){var x=find(id);if(!x)return true;if(ns(x.status)!=="New"||hget(x).paid){closeSheet();return true}
-var r=check(x,txt);if(r.ok){closeSheet();advPaidSave(id,"दुकान ने जाँचा (स्क्रीनशॉट"+(r.ref?" – UPI "+r.ref:"")+")");alert("✅ स्क्रीनशॉट सही मिला – 3% एडवांस माना गया। अब MUKESH_KUMAR से बिल बनाइए।");return true}
-if(orig||r.dup){msg("#b91c1c","❌ Error: यह स्क्रीनशॉट सही नहीं है। "+(r.dup?r.miss[0]:"इसमें "+r.miss.join(" और ")+" नहीं दिखा")+"। पेमेंट आया हुआ सही स्क्रीनशॉट लगाइए।");return true}
-return false}
-prep(file).then(function(b){return ocr(b)}).then(function(t1){if(done(t1,false))return t1;msg("#555","⏳ एक बार और ध्यान से स्कैन हो रहा है…");return ocr(file).then(function(t2){done(t1+"\n"+t2,true)})}).then(function(){busy=false;var f=document.getElementById("kmsf");if(f)f.value=""}).catch(function(){busy=false;msg("#b91c1c","❌ Error: स्क्रीनशॉट जाँचा नहीं जा सका (इंटरनेट देखिए) – पेमेंट Done नहीं माना गया। दोबारा कोशिश कीजिए।")})}
-function imgFrom(e){var it=(e.clipboardData&&e.clipboardData.items)||[],i;for(i=0;i<it.length;i++){if(it[i].type&&it[i].type.indexOf("image/")===0)return it[i].getAsFile()}return null}
-document.addEventListener("paste",function(e){if(!cur||!document.getElementById("kmsm"))return;var f=imgFrom(e);if(f){e.preventDefault();run(f)}else{e.preventDefault();msg("#b91c1c","❌ क्लिपबोर्ड में फोटो नहीं है। WhatsApp में फोटो पर 'कॉपी' करके फिर पेस्ट कीजिए।")}},true);
-function ask(o){cur=String(o.id);var id=cur;
-openSheet('<h3>📷 '+esc(o.no||"")+' – पेमेंट का स्क्रीनशॉट लगाइए</h3><p>Razorpay / Google Pay / PhonePe / Paytm – किसी भी UPI का स्क्रीनशॉट चलेगा। उसमें <b>₹'+advAmt(o)+'</b> और पेमेंट सफल दिखना चाहिए (Razorpay में ऑर्डर नंबर '+esc(o.no||"")+(String(o.sku||"")!==""?' या SKU '+esc(o.sku):'')+', UPI में 12 अंक का UPI Ref/UTR नंबर)।</p>'
-+'<div id="kmsz" contenteditable="true" inputmode="none" style="border:2px dashed #e63c1f;border-radius:12px;padding:16px 8px;text-align:center;font-weight:900;font-size:16px;color:#b42410;background:#fff4f1;min-height:54px;outline:none">📋 यहाँ टच करके <u>Paste</u> दबाइए (या Ctrl+V)</div>'
-+'<button type="button" id="kmspb" style="width:100%;margin-top:8px;border:0;background:#2563eb;color:#fff;border-radius:12px;padding:12px;font-size:16px;font-weight:900">📋 कॉपी की हुई फोटो Paste करें</button>'
-+'<div style="text-align:center;margin:8px 0;color:#777;font-weight:700">या</div><input type="file" id="kmsf" accept="image/*" style="width:100%;font-size:15px;padding:8px">'
-+'<img id="kmsp" alt="" style="display:none;max-width:100%;max-height:200px;margin:8px auto;border-radius:8px"><div id="kmsm" style="margin-top:8px;font-weight:800"></div><div class="r"><button class="no" id="kmsx">बंद</button></div>');
-var z=document.getElementById("kmsz");
-z.oninput=function(){z.innerHTML="📋 यहाँ टच करके <u>Paste</u> दबाइए (या Ctrl+V)"};z.onkeydown=function(e){if(!(e.ctrlKey||e.metaKey))e.preventDefault()};
-document.getElementById("kmsx").onclick=function(){if(!busy){cur=null;closeSheet()}};
-document.getElementById("kmsf").onchange=function(){var f=this.files&&this.files[0];if(f)run(f)};
-document.getElementById("kmspb").onclick=function(){if(!navigator.clipboard||!navigator.clipboard.read){msg("#b91c1c","⚠ इस ब्राउज़र में बटन से पेस्ट नहीं होता – ऊपर वाले डिब्बे को टच करके Paste दबाइए (या Ctrl+V)");z.focus();return}
-navigator.clipboard.read().then(function(L){var i,j;for(i=0;i<L.length;i++){for(j=0;j<L[i].types.length;j++){if(L[i].types[j].indexOf("image/")===0){var ty=L[i].types[j];return L[i].getType(ty).then(function(b){run(new File([b],"paste.png",{type:b.type||ty}))})}}}
-msg("#b91c1c","❌ क्लिपबोर्ड में फोटो नहीं है। पहले फोटो 'कॉपी' कीजिए।")}).catch(function(){msg("#b91c1c","⚠ पेस्ट की अनुमति नहीं मिली – ऊपर वाले डिब्बे को टच करके Paste दबाइए (या Ctrl+V)");z.focus()})}}
-document.getElementById("list").addEventListener("click",function(e){var b=e.target.closest("[data-advm]");if(!b)return;e.stopImmediatePropagation();e.stopPropagation();e.preventDefault();
-var o=find(b.getAttribute("data-advm"));if(!o||!advAdmPending(o))return;
-try{advVerify(o,false)}catch(x){}
-ask(o)},true);
-})();
-</script>
-
-<script id="kmautopay">
-/* ===== ⚡ ग्राहक Razorpay से 3% पेमेंट करे तो अपने-आप Done =====
-   - हर 5 सेकंड में (और पेज खुलते / वापस आते ही तुरंत) Razorpay से जाँच – हमें कुछ दबाना नहीं
-   - पेमेंट आते ही "✅ पेमेंट हो चुका" लग जाता है; फिर सिर्फ़ बिल बनाइए और आगे के स्टेप कीजिए */
-(function(){
-var busy={},told={};
-function one(o){var id=String(o.id);if(busy[id])return;var g=hget(o).go;if(!g||!g.oid)return;busy[id]=1;
-advStatus(g.oid).then(function(j){busy[id]=0;if(!j||!j.paid)return;var x=find(id);if(!x||hget(x).paid)return;advPaidSave(id,j.pid);
-if(!told[id]){told[id]=1;try{var d=document.createElement("div");d.textContent="✅ "+(x.no||"")+" – ग्राहक का 3% पेमेंट आ गया, अपने-आप Done। अब बिल बनाइए।";d.style.cssText="position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;background:#0a7a2f;color:#fff;font-weight:900;padding:12px 16px;border-radius:12px;max-width:92vw;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.3)";document.body.appendChild(d);setTimeout(function(){d.remove()},6000)}catch(e){}}
-}).catch(function(){busy[id]=0})}
-function sweep(){if(document.hidden)return;try{orders.filter(function(o){return advAdmPending(o)&&hget(o).go}).slice(0,10).forEach(one)}catch(e){}}
-setInterval(sweep,5000);setTimeout(sweep,1500);
-document.addEventListener("visibilitychange",function(){if(!document.hidden)sweep()});window.addEventListener("focus",sweep);
 })();
 </script>
 
