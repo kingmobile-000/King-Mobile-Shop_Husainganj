@@ -1258,5 +1258,33 @@ try{render()}catch(e){}
 })();
 </script>
 
+<style id="krepcss">#krbox{display:block;width:calc(100% - 20px);margin:8px 10px;border:2px solid #7c2d12;background:#fff7ed;color:#7c2d12;border-radius:12px;padding:12px;font-size:15px;font-weight:900;line-height:1.6;font-family:inherit}#krbox.on{background:#7c2d12;color:#fff}</style>
+<script id="krepair">
+/* ===== 🔧 With Repairing RS: अलग बॉक्स + 24 घंटे में न आने पर अपने-आप रद्द ===== */
+(function(){
+var RE=/with[\s\-_]*repair|विथ\s*रिपेयर/i,DAY=864e5,mode=false;
+function isRep(o){return !!o&&RE.test(String(o.item||"")+" "+String(o.note||""))}
+function due(o){var t=new Date(o.time).getTime();return isNaN(t)?0:t+DAY}
+/* बिल नहीं बना, OK/Done नहीं हुआ और 24 घंटे पूरे */
+function expired(o){if(!isRep(o)||String(o.billno||"").trim())return false;var d=due(o),s=ns(o.status);if(!d||Date.now()<d)return false;return s==="New"||(s==="Cancelled"&&o.cancelby==="Auto24")}
+/* सिर्फ़ Sheet से ताज़ा डेटा आने के बाद ही रद्द करें */
+function sweep(){var gone=orders.filter(expired);if(!gone.length)return;gone.forEach(function(o){if(ns(o.status)!=="New")return;o.status="Cancelled";o.cancelby="Auto24";o.upd=new Date().toISOString();hmark(o,"Cancelled");try{offerRefund(o)}catch(e){}post({action:"status",id:o.id,status:"Cancelled",fields:{cancelby:"Auto24",upd:o.upd,hist:JSON.stringify(hget(o)),offerref:o.offerref||""}})});orders=orders.filter(function(o){return gone.indexOf(o)<0});save()}
+var _mr=mergeRemote;mergeRemote=function(a){var r=_mr.apply(this,arguments);try{sweep()}catch(e){}return r};
+var _it=inTab;inTab=function(o,t){if(expired(o)||isRep(o)!==mode)return false;return _it(o,t)};
+var _tk=trk;trk=function(o){if(!isRep(o))return _tk(o);var s=ns(o.status);if(s==="New")return '<div class="nt r">🔧 शॉप पर आने वाला रिपेयरिंग ऑर्डर<br>⏰ '+(String(o.billno||"").trim()?'बिल बन चुका है ('+esc(o.billno)+')':'आख़िरी समय: '+esc(fshort(due(o))))+'</div>';return '<div class="nt '+(s==="Cancelled"?'r">❌ रद्द':s==="Done"?'g">✅ रिपेयर पूरा':'g">✔ OK – रिपेयर होना है')+'</div>'};
+var _ac=actions;actions=function(o){if(!isRep(o))return _ac(o);var s=ns(o.status),id=esc(o.id),h='<div class="ab">';if(s==="New")h+='<button class="b1" data-s="Confirmed" data-id="'+id+'">✔ OK (बिल के बाद)</button>';else h+='<button class="b2" data-rdone="'+id+'">✅ रिपेयर Done</button>';return h+'<button class="b3" data-s="Cancelled" data-id="'+id+'">✖ Cancel</button>'};
+document.getElementById("list").addEventListener("click",function(e){var b=e.target.closest("[data-rdone]");if(!b)return;var o=find(b.getAttribute("data-rdone"));if(!o)return;
+ if(!String(o.billno||"").trim()){alert("पहले MUKESH_KUMAR से "+(o.no||"")+" का बिल बनाइए, फिर 🔄 रिफ्रेश कीजिए");return}
+ askYes("✅ रिपेयर Done करें? ("+(o.no||"")+")",function(){o.status="Done";hmark(o,"Done");o.upd=new Date().toISOString();o._dirty=Date.now();save();post({action:"status",id:o.id,status:"Done",fields:{upd:o.upd,hist:JSON.stringify(hget(o))}});logO(o,"Done");render()})});
+var box=document.createElement("button");box.id="krbox";box.type="button";var tb=document.getElementById("tabs");tb.parentNode.insertBefore(box,tb);
+function draw(){var fb=document.getElementById("bfb"),other=cmode||(typeof custMode!=="undefined"&&custMode)||(typeof fbMode!=="undefined"?fbMode:!!(fb&&fb.classList.contains("on")));box.style.display=other?"none":"";
+ var L=orders.filter(function(o){var s=ns(o.status);return isRep(o)&&!expired(o)&&(s==="New"||s==="Confirmed")}),n=0;L.forEach(function(o){n+=num(o.qty)||1});
+ box.className=mode?"on":"";box.innerHTML="🔧 With Repairing RS<br>आज दुकान पर आने वाले आइटम: "+n+" (ऑर्डर "+L.length+")<br><small>"+(mode?"← सामान्य ऑर्डर पर वापस जाएँ":"देखने के लिए दबाइए")+"</small>"}
+box.onclick=function(){mode=!mode;tab="New";render()};
+var _r=render;render=function(){var r=_r.apply(this,arguments);try{draw()}catch(e){}return r};
+document.getElementById("q").addEventListener("input",function(){render()});
+render();
+})();
+</script>
 </body>
 </html>
