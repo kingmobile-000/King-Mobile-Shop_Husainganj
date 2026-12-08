@@ -1276,6 +1276,7 @@ var _ac=actions;actions=function(o){if(!isRep(o))return _ac(o);var s=ns(o.status
 document.getElementById("list").addEventListener("click",function(e){var b=e.target.closest("[data-rdone]");if(!b)return;var o=find(b.getAttribute("data-rdone"));if(!o)return;
  if(!String(o.billno||"").trim()){alert("पहले MUKESH_KUMAR से "+(o.no||"")+" का बिल बनाइए, फिर 🔄 रिफ्रेश कीजिए");return}
  askYes("✅ रिपेयर Done करें? ("+(o.no||"")+")",function(){o.status="Done";hmark(o,"Done");o.upd=new Date().toISOString();o._dirty=Date.now();save();post({action:"status",id:o.id,status:"Done",fields:{upd:o.upd,hist:JSON.stringify(hget(o))}});logO(o,"Done");render()})});
+var _cardR=card;card=function(o){var h=_cardR(o);if(isRep(o)&&o.delivery!=="घर"&&kmFullAddr(o))h=h.replace('<div class="kv kvo">',function(m){return kmAddr(o)+m});return h};
 var box=document.createElement("button");box.id="krbox";box.type="button";var tb=document.getElementById("tabs");tb.parentNode.insertBefore(box,tb);
 function draw(){var fb=document.getElementById("bfb"),other=cmode||(typeof custMode!=="undefined"&&custMode)||(typeof fbMode!=="undefined"?fbMode:!!(fb&&fb.classList.contains("on")));box.style.display=other?"none":"";
  var L=orders.filter(function(o){var s=ns(o.status);return isRep(o)&&!expired(o)&&(s==="New"||s==="Confirmed")}),n=0;L.forEach(function(o){n+=num(o.qty)||1});
