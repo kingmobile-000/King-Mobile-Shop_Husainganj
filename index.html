@@ -1310,5 +1310,52 @@ document.getElementById("q").addEventListener("input",function(){render()});
 render();
 })();
 </script>
+<script id="kmnet">
+var KM_BLOCK="button",KM_ALLOW=".tb,.no,#krbox,#mo,#mc,#bo2,#bc,#bcu,#bfb,#sm,#sdx";
+/* ===== 🌐 हर क्लिक का डेटा तुरंत Sheet की ओर: कतार (outbox) + पेज बंद होने पर भी + नेट न हो तो साफ़ Error ===== */
+(function(){
+var KEY="kms_outbox2",f0=window.fetch.bind(window),flying={},down=false,seq=0,pend=0;
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")||[]}catch(e){return[]}}
+function store(q){try{localStorage.setItem(KEY,JSON.stringify(q))}catch(e){}}
+var bar=document.createElement("div");bar.setAttribute("role","alert");bar.style.cssText="display:none;position:fixed;left:8px;right:8px;top:8px;z-index:2147483600;background:#b91c1c;color:#fff;border-radius:10px;padding:12px;font-weight:800;font-size:14px;text-align:center;line-height:1.5";document.body.appendChild(bar);
+var pill=document.createElement("div");pill.style.cssText="display:none;position:fixed;right:8px;bottom:78px;z-index:2147483500;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800;color:#fff;background:#d97706;box-shadow:0 2px 8px rgba(0,0,0,.25)";document.body.appendChild(pill);
+var tm,pm;function say(t,ms){clearTimeout(tm);bar.textContent=t;bar.style.display="block";if(ms)tm=setTimeout(hide,ms)}
+function hide(){bar.style.display="none"}
+function paint(){var n=load().length;clearTimeout(pm);if(n){pill.style.background="#d97706";pill.textContent="⏳ "+n+" बदलाव Sheet को जा रहे हैं";pill.style.display="block"}else if(pend){pill.style.background="#16a34a";pill.textContent="✅ Sheet तक पहुँच गया";pill.style.display="block";pend=0;pm=setTimeout(function(){pill.style.display="none"},2500)}else pill.style.display="none"}
+var OFF="❌ इंटरनेट नहीं जुड़ा है या नेट बहुत स्लो है। यह काम अभी Sheet तक नहीं गया – नेट चालू होते ही अपने-आप चला जाएगा।";
+function net(){return navigator.onLine&&!down}
+/* एक आइटम भेजना: पहुँच गया तो कतार से हटा दो; नहीं पहुँचा तो पड़ा रहने दो, बाद में फिर भेजेंगे */
+function deliver(x,fromHide){if(!x||flying[x.i]||!navigator.onLine)return null;flying[x.i]=1;
+ var o={method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(x.b)};if(o.body.length<60000)o.keepalive=true;
+ var slow=setTimeout(function(){say("⏳ नेट बहुत स्लो है, डेटा जा रहा है – आप पेज बंद कर सकते हैं, डेटा सेव है",6000)},7000);
+ return f0(x.u,o).then(function(r){clearTimeout(slow);delete flying[x.i];down=false;var q=load().filter(function(y){return !(y.i===x.i&&y.v===x.v)});store(q);pend=1;paint();return r},function(e){clearTimeout(slow);delete flying[x.i];down=true;paint();throw e})}
+function flush(){var q=load(),now=Date.now(),k=q.filter(function(x){return now-x.t<2592e5});if(k.length!==q.length)store(k);k.forEach(function(x){var p=deliver(x);if(p)p.catch(function(){})});paint()}
+window.fetch=function(url,opt){
+ opt=opt||{};
+ if(String(opt.method).toUpperCase()!=="POST"||String(url).indexOf("script.google.com")<0)return f0(url,opt);
+ /* जवाब पढ़ने वाली (no-cors नहीं) कॉल सीधी जाए; नेट न हो तो साफ़ Error */
+ if(opt.mode!=="no-cors"){if(!navigator.onLine){say(OFF,8000);return Promise.reject(new Error("offline"))}return f0(url,opt).catch(function(e){down=true;say("❌ नेट स्लो है / नहीं जुड़ा – दोबारा कोशिश कीजिए",6000);throw e})}
+ var b=null;try{b=JSON.parse(opt.body)}catch(e){return f0(url,opt)}
+ var q=load(),v=Date.now()+Math.random(),ent;
+ /* एक ही ऑर्डर के status बदलाव एक में जुड़ते हैं (दोगुना नहीं होता); बाकी सब अलग-अलग कतार में */
+ if(b&&b.action==="status"&&b.id){var k=String(url)+"|"+b.id;for(var j=0;j<q.length;j++)if(q[j].i===k){var old=q[j].b;if(old.fields||b.fields)b.fields=Object.assign({},old.fields,b.fields);b=Object.assign({},old,b);q.splice(j,1);break}ent={i:k,u:String(url),b:b,v:v,t:Date.now()}}
+ else ent={i:"p"+Date.now()+"_"+(++seq),u:String(url),b:b,v:v,t:Date.now()};
+ q.push(ent);store(q);paint();
+ if(!navigator.onLine)say(OFF,8000);
+ var p=deliver(ent);return p?p.catch(function(){}).then(function(){return new Response("")}):Promise.resolve(new Response(""))};
+/* पेज बंद/छिपाते ही बचा हुआ सब भेज दो */
+function hideFlush(){load().forEach(function(x){if(flying[x.i])return;try{if(navigator.sendBeacon&&navigator.sendBeacon(x.u,new Blob([JSON.stringify(x.b)],{type:"text/plain;charset=utf-8"}))){var q=load().filter(function(y){return !(y.i===x.i&&y.v===x.v)});store(q)}else deliver(x,true)}catch(e){deliver(x,true)}})}
+window.addEventListener("pagehide",hideFlush);
+document.addEventListener("visibilitychange",function(){if(document.hidden)hideFlush();else{flush();try{if(typeof fetchOrders==="function"&&getUrl())fetchOrders()}catch(e){}}});
+window.addEventListener("online",function(){down=false;say("✅ इंटरनेट वापस आ गया – बचा हुआ डेटा भेज रहे हैं",3000);flush()});
+window.addEventListener("offline",function(){say(OFF)});
+/* असली नेट जाँच: जुड़ा दिखे पर चल न रहा हो (बहुत स्लो/बंद) तो भी पकड़ ले */
+function ping(){if(!navigator.onLine){down=true;return}var u;try{u=getUrl()}catch(e){}if(!u)return;var c=new AbortController(),t=setTimeout(function(){c.abort()},6000);
+ f0(u+(u.indexOf("?")<0?"?":"&")+"ping=1&t="+Date.now(),{mode:"no-cors",cache:"no-store",signal:c.signal}).then(function(){clearTimeout(t);if(down){down=false;flush()}},function(){clearTimeout(t);down=true})}
+setInterval(function(){flush();if(!document.hidden)ping()},5000);flush();ping();if(!navigator.onLine)say(OFF);
+/* नेट बंद हो तो काम वाले बटन रोक दो और साफ़ Error दिखाओ */
+window.addEventListener("click",function(e){if(net()||!e.target.closest)return;var b=e.target.closest(KM_BLOCK);if(!b||b.matches(KM_ALLOW))return;e.preventDefault();e.stopImmediatePropagation();say(OFF,8000)},true);
+})();
+</script>
 </body>
 </html>
