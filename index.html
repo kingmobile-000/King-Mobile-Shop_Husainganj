@@ -1395,5 +1395,22 @@ setInterval(function(){flush();if(!document.hidden)ping()},5000);flush();ping();
 window.addEventListener("click",function(e){if(net()||!e.target.closest)return;var b=e.target.closest(KM_BLOCK);if(!b||b.matches(KM_ALLOW))return;e.preventDefault();e.stopImmediatePropagation();say(OFF,8000)},true);
 })();
 </script>
+<script id="kwait5">
+/* हर स्टेप के बीच 5 मिनट इंतज़ार (Cancel पर इंतज़ार नहीं) */
+(function(){
+var GAP=5*60*1000;
+function ok(o,st){
+if(!o||st==="Cancelled"||st==="DelCancelled")return true;
+var h=hget(o),last=Date.parse(o.time)||0;
+["ShopReceived","Confirmed","Shipped","OutForDelivery"].forEach(function(k){var t=Date.parse(h[k]);if(t>last)last=t});
+var left=last+GAP-Date.now();
+if(!last||left<=0)return true;
+left=Math.ceil(Math.min(left,GAP)/1000);
+alert("⏳ अभी रुकिए!\n\nआप 5 मिनट के बाद ही अगला ऑप्शन क्लिक कर सकते हो।\n\nबाकी समय: "+Math.floor(left/60)+" मिनट "+(left%60)+" सेकंड");
+return false}
+var s0=setStatus;setStatus=function(id,st,pick){if(!ok(find(id),st))return;return s0.apply(this,arguments)};
+if(typeof cSet==="function"){var c0=cSet;cSet=function(id,st){if(!ok(cfind(id),st))return;return c0.apply(this,arguments)}}
+})();
+</script>
 </body>
 </html>
