@@ -919,7 +919,7 @@ var FB_URL_DEFAULT="https://script.google.com/macros/s/AKfycby739dRs7oX_SYidOaq4
 (function(){
 var TOK="KING-FB-2026",fbMode=false,fbItems=[],fbS={},fbOff=0,fbShow=1e6,fbErr="",fbIT=0,fbBusy=false;
 function el(i){return document.getElementById(i)}
-function fbUrl(){var u=FB_URL_DEFAULT;try{u=localStorage.getItem("kms_fb_url")||u}catch(e){}return u}
+function fbUrl(){try{localStorage.removeItem("kms_fb_url")}catch(e){}return FB_URL_DEFAULT}
 function sKey(o){var s=String(o&&o.SKU!=null?o.SKU:"").trim();if(s)return"S:"+s.toLowerCase();return"N:"+String(o&&o.Item!=null?o.Item:"").toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g,"")}
 function isS(q){return q==="Yes"||q==="NO"||q==="Hai"||q==="Nahi hai"}
 function prep(o){var r={Item:String(o.Item==null?"":o.Item).trim(),SKU:o.SKU==null?"":o.SKU,Rate:o.Rate,MRate:o.MRate};
@@ -936,7 +936,7 @@ function loadItems(cb){khLoad();var u=getUrl();if(!u){fbErr="Google Script क�
   if(j&&j.ok&&j.items){fbItems=j.items.filter(function(x){return x&&x.Item!=null&&String(x.Item).indexOf("~~")!==0}).map(prep);fbIT=Date.now()}else fbErr="आइटम की लिस्ट नहीं आई";cb&&cb()}).catch(function(){fbErr="⚠ आइटम की लिस्ट नहीं आ सकी – नेट जाँचिए";cb&&cb()})}
 function loadState(cb){var u=fbUrl();if(!u){cb&&cb();return}
  fetch(u+(u.indexOf("?")<0?"?":"&")+"action=all&tok="+encodeURIComponent(TOK)+"&t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
-  if(j&&j.ok){fbOff=(Number(j.now)||Date.now())-Date.now();var m={};(j.list||[]).forEach(function(e){if(e&&e.k)m[e.k]=e});fbS=m;fbErr=""}else fbErr="⚠ F/B Script ने मना किया (Token / लिंक जाँचिए)";cb&&cb()}).catch(function(){fbErr="⚠ F/B Script तक नहीं पहुँचे – लिंक / नेट जाँचिए";cb&&cb()})}
+  if(j&&j.ok){fbOff=(Number(j.now)||Date.now())-Date.now();var m={};(j.list||[]).forEach(function(e){if(e&&e.k)m[e.k]=e});fbS=m;fbErr=""}else fbErr="⚠ F/B नहीं खुल पाया – Google Script का नया Deploy (New version) जाँचिए";cb&&cb()}).catch(function(){fbErr="⚠ F/B Script तक नहीं पहुँचे – नेट जाँचिए";cb&&cb()})}
 function call(p,cb){var u=fbUrl();if(!u){alert("पहले F/B Google Script का लिंक डालिए");cb(null);return}p.tok=TOK;var q=[];for(var k in p)q.push(k+"="+encodeURIComponent(p[k]));
  fetch(u+(u.indexOf("?")<0?"?":"&")+q.join("&")+"&t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(cb).catch(function(){cb(null)})}
 function reload(){loadState(function(){if(fbMode)drawFb()})}
@@ -952,8 +952,8 @@ function rowHtml(o,e){var k=o.k,im=o.th?'<img alt="" loading="lazy" decoding="as
  return'<div class="oc"><div class="sec"><div class="it"><div class="th">'+im+'</div><div style="flex:1;min-width:0"><div class="in">'+esc(o.Item)+'</div>'+(o.SKU!==""&&o.SKU!=null?'<div class="ch"><span class="cp">SKU: '+esc(o.SKU)+'</span></div>':'')
  +'<div class="fbp"><div class="pr" style="margin:0">'+(M!==null?'<span class="pm">'+inr(M)+'</span>':'')+(R!==null?'<span class="pg">'+inr(R)+'</span>':'')+'</div><button class="fbb'+(liveE(e)?' on':'')+'" data-fb="'+esc(k)+'">\uD83D\uDD25 F/B</button></div></div></div>'+statusHtml(k,e)+'</div></div>'}
 function drawFb(){var q=(el("q").value||"").trim().toLowerCase(),h="",rows=[],seen={};
- if(!fbUrl())h+='<div class="fbn">⚠ F/B का Google Script लिंक अभी नहीं जुड़ा है।<br>(KING_FB.gs को Deploy करके उसका /exec लिंक नीचे बटन से डालिए, या दोनों HTML फ़ाइल में FB_URL_DEFAULT में लिख दीजिए)<br><button type="button" data-fbset="1">🔗 F/B लिंक डालें</button></div>';
- else if(fbErr)h+='<div class="fbn">'+esc(fbErr)+'<br><button type="button" data-fbset="1">🔗 F/B लिंक बदलें</button></div>';
+ if(!fbUrl())h+='<div class="fbn">⚠ F/B अभी जुड़ नहीं पाया।<br><button type="button" data-fbset="1">🔄 दोबारा कोशिश करें</button></div>';
+ else if(fbErr)h+='<div class="fbn">'+esc(fbErr)+'<br><button type="button" data-fbset="1">🔄 दोबारा कोशिश करें</button></div>';
  fbItems.forEach(function(o){seen[o.k]=1;if(q&&(o.Item+" "+o.SKU).toLowerCase().indexOf(q)<0)return;rows.push({o:o,e:fbS[o.k]})});
  for(var k in fbS)if(!seen[k]){var o2=rowOf(k);if(o2&&(!q||String(o2.Item).toLowerCase().indexOf(q)>=0))rows.push({o:o2,e:fbS[k]})}
  rows.sort(function(a,b){var sa=liveE(a.e)?2:(a.e?1:0),sb=liveE(b.e)?2:(b.e?1:0);return sb-sa});
@@ -1010,7 +1010,7 @@ function openFb(k){var o=rowOf(k);if(!o)return;var e=fbS[k],lv=liveE(e),rem=lv?M
   if(r<fl){ms.style.color="#c0160c";ms.textContent="⛔ घाटा होगा! ₹"+fl+" से कम F/B नहीं बन सकता";return}
   if(!khOf(k))fbKhSave(k,el("fbk").value);
   ms.style.color="#555";ms.textContent="⏳ सेव हो रहा है…";
-  call({action:"set",key:k,name:o.Item,mr:m===null?0:m,r:r,mins:t,pcs:p},function(j){if(j&&j.ok){closeSheet();reload()}else{ms.style.color="#c0160c";ms.textContent=j?"⚠ सेव नहीं हुआ ("+(j.err||"")+")":"⚠ Script तक नहीं पहुँचे – लिंक / नेट जाँचिए"}})}
+  call({action:"set",key:k,name:o.Item,mr:m===null?0:m,r:r,mins:t,pcs:p},function(j){if(j&&j.ok){closeSheet();reload()}else{ms.style.color="#c0160c";ms.textContent=j?"⚠ सेव नहीं हुआ ("+(j.err||"")+")":"⚠ Script तक नहीं पहुँचे – नेट जाँचिए"}})}
  el("fbs").onclick=save;
  el("fbtg").onclick=function(){var ms=el("msg");
   if(lv){ms.textContent="⏳ बंद हो रहा है…";call({action:"off",key:k},function(j){if(j&&j.ok){closeSheet();reload()}else ms.textContent="⚠ बंद नहीं हुआ"});return}
@@ -1026,7 +1026,7 @@ el("list").addEventListener("click",function(ev){if(!fbMode)return;var t=ev.targ
  var b=t.closest("[data-fb]");if(b){openFb(b.getAttribute("data-fb"));return}
  var s=t.closest("[data-fbsw]");if(s){quickSw(s.getAttribute("data-fbsw"));return}
  if(t.closest("[data-fbmore]")){fbShow+=60;drawFb();return}
- if(t.closest("[data-fbset]")){var v=prompt("KING_FB Google Script का /exec लिंक डालिए:",fbUrl());if(v!==null){try{localStorage.setItem("kms_fb_url",v.trim())}catch(e){}fbErr="";reload()}}});
+ if(t.closest("[data-fbset]")){fbErr="";reload()}});
 /* mode ka jod */
 var _rF=render;
 render=function(){var on=fbMode,bf=el("bfb");
