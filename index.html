@@ -337,7 +337,7 @@ function go(){var f={};
 if(m){o.dboy=m;f.dboy=m}
 if(s==="OutForDelivery"&&tel10(o.dboy).length!==10){var sgb=boyForOrder(o);if(sgb){o.dboy=sgb.mobile;f.dboy=sgb.mobile}}
 if(s==="Cancelled"){o.cancelby="Shop";f.cancelby="Shop"}else{o.cancelby="";f.cancelby=""}
-o.status=s;hmark(o,s);if(s==="OutForDelivery"){try{waNotify(o)}catch(e){}}f.hist=JSON.stringify(hget(o));if(offerRefund(o))f.offerref="1";if(s==="Done"&&(num(o.offer)||0)>0)post({action:"offer",op:"done",id:o.id,mobile:tel10(o.mobile),amount:num(o.offer)});o.upd=new Date().toISOString();f.upd=o.upd;o._dirty=Date.now();save();post({action:"status",id:id,status:s,fields:f});logO(o,s);tab=(s==="DelCancelled")?"Cancelled":s;render()}
+o.status=s;hmark(o,s);if(s==="OutForDelivery"){try{waNotify(o)}catch(e){}}if(s==="Confirmed"){try{waNotify(o,true)}catch(e){}}f.hist=JSON.stringify(hget(o));if(offerRefund(o))f.offerref="1";if(s==="Done"&&(num(o.offer)||0)>0)post({action:"offer",op:"done",id:o.id,mobile:tel10(o.mobile),amount:num(o.offer)});o.upd=new Date().toISOString();f.upd=o.upd;o._dirty=Date.now();save();post({action:"status",id:id,status:s,fields:f});logO(o,s);tab=(s==="DelCancelled")?"Cancelled":s;render()}
 if(s==="Cancelled")askPw(ask+" – पासवर्ड चाहिए",go);else if(ask)askYes(ask,go);else go()}
 function copyText(o){var L=["KING MOBILE SHOP – ऑर्डर "+(o.no||"#"+o.id),fmt(o.time),"","आइटम: "+o.item];
 if(o.sku!=="")L.push("SKU: "+o.sku);if(o.warranty)L.push("Warranty: "+o.warranty);
@@ -772,6 +772,21 @@ function kmOtp(){var u="";try{if(typeof OTP_URL!=="undefined"&&OTP_URL)u=OTP_URL
 function kmToast(t,bg){var e=document.createElement("div");e.style.cssText="position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:"+(bg||"#0a5d24")+";color:#fff;padding:10px 16px;border-radius:999px;font:800 14px system-ui,'Noto Sans Devanagari',sans-serif;z-index:2147483647;max-width:92%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.35)";e.textContent=t;document.body.appendChild(e);setTimeout(function(){e.remove()},3500)}
 function waText(o){var it=String(o.item||"").split(" \u2013 ")[0],dm=tel10(o.dboy),b=null;try{b=boyBy(dm)}catch(e){}
  return "नमस्ते "+(o.name?o.name+" जी":"जी")+",\n🛵 KING MOBILE SHOP की तरफ़ से सूचना:\nआपका ऑर्डर "+(o.no||"#"+o.id)+(it?" ("+it+")":"")+" आज डिलीवर होने की संभावना है।"+(dm.length===10?"\nडिलीवरी वाले: "+(b&&b.name?b.name+" • ":"")+dm:"")+"\nकृपया अपना फ़ोन चालू रखें। धन्यवाद 🙏\nKING MOBILE SHOP: 9558222519"}
+/* ✔ Order Confirmed होते ही पूरी डिटेल वाला मैसेज */
+function waCfText(o){var p=String(o.item||"").split(" \u2013 "),q=num(o.qty)||1,R=num(o.rate),M=num(o.mrate),a="";try{a=o.delivery==="घर"?kmFullAddr(o):""}catch(e){}
+ var L=["नमस्ते "+(o.name?o.name+" जी":"जी")+",","✅ *आपका ऑर्डर कन्फर्म हो चुका है।*","","ऑर्डर नंबर: "+(o.no||"#"+o.id),"आइटम: "+p[0]];
+ if(p.length>1)L.push("कैटेगरी: "+p.slice(1).join(" – "));
+ if(o.warranty)L.push("वारंटी: "+o.warranty);
+ L.push("मात्रा: "+q);
+ if(M!==null)L.push("MRP: "+inr(M));
+ if(R!==null)L.push("हमारा रेट: "+inr(R));
+ if((num(o.offer)||0)>0)L.push("ऑफर: "+inr(o.offer));
+ if(o.total!==""&&o.total!=null)L.push("*कुल रकम: "+inr(o.total)+"*");
+ if(o.payment)L.push("पेमेंट: "+o.payment);
+ L.push("सामान: "+(o.delivery==="घर"?"घर पर डिलीवरी":"दुकान से लेना है"));
+ if(a)L.push("पता: "+a);
+ L.push("","क्या आपको यह ऑर्डर चाहिए? जवाब में लिखकर भेजिए:","👉 *YES* (हाँ)","👉 *NO* (नहीं) – हम आपको कॉल कर लेंगे","","धन्यवाद 🙏","KING MOBILE SHOP: 9558222519");
+ return L.join("\n")}
 function waBanner(m,txt,k,why){var old=document.getElementById("kmwb");if(old)old.remove();
  var d=document.createElement("div");d.id="kmwb";d.style.cssText="position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:40;background:#0a5d24;color:#fff;border-radius:12px;padding:10px 12px;font:800 13px/1.4 system-ui,'Noto Sans Devanagari',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center";
  var s=document.createElement("span");s.style.flex="1";s.textContent=why;d.appendChild(s);
@@ -785,7 +800,7 @@ function waFail(o,m,txt,k,why,login){var old=document.getElementById("kmwb");if(
  var r=document.createElement("div");r.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px";d.appendChild(r);
  function B(t,bg,fn,href){var e=document.createElement(href?"a":"button");e.textContent=t;e.style.cssText="border:0;background:"+bg+";color:#fff;text-decoration:none;border-radius:10px;padding:7px 11px;font:800 13px system-ui,'Noto Sans Devanagari',sans-serif";if(href){e.href=href;e.target="_blank";e.rel="noopener"}if(fn)e.onclick=fn;r.appendChild(e)}
  if(login){B("🔗 WhatsApp Login (QR)","#25d366",function(){d.remove();try{(window.kmWaLogin||parent.kmWaLogin)()}catch(e){}});B("🌐 web.whatsapp.com","#128c7e",null,"https://web.whatsapp.com")}
- B("🔁 दोबारा भेजें","#444",function(){d.remove();waNotify(o)});
+ B("🔁 दोबारा भेजें","#444",function(){d.remove();waNotify(o,k.indexOf("#cf")>0)});
  B("📲 WhatsApp (हाथ से)","#075e54",function(){waMark(k)},kmWaUrl(m,txt));
  B("💬 SMS","#1565c0",function(){waMark(k)},waSms(m,txt));
  B("✕","#222",function(){d.remove()});
@@ -796,8 +811,8 @@ function waCheck(o,m,txt,k,err){var u=kmOtp();
   if(j&&j.ok&&!j.ready)waFail(o,m,txt,k,"⚠ WhatsApp login नहीं है – ग्राहक को मैसेज नहीं गया। पहले WhatsApp Login करिए (QR scan), फिर 'दोबारा भेजें' दबाइए।",true);
   else waFail(o,m,txt,k,"⚠ मैसेज अपने-आप नहीं गया"+(err?" ("+err+")":""),false)})
  .catch(function(){waFail(o,m,txt,k,"⚠ WhatsApp server तक नहीं पहुँचे (server बंद है या इंटरनेट नहीं)। WhatsApp Login/Server जाँचिए या हाथ से भेजिए।",true)})}
-function waNotify(o){var m=tel10(o.mobile);if(m.length!==10)return;var k=String(o.id);if(waSent()[k])return;
- var txt=waText(o),u=kmOtp();
+function waNotify(o,cf){var m=tel10(o.mobile);if(m.length!==10)return;var k=String(o.id)+(cf?"#cf":"");if(waSent()[k])return;
+ var txt=cf?waCfText(o):waText(o),u=kmOtp();
  if(!u){waFail(o,m,txt,k,"OTP server का लिंक नहीं मिला – मैसेज हाथ से भेजिए",false);return}
  fetch(u+"/admin/send",{method:"POST",headers:{"Content-Type":"application/json","ngrok-skip-browser-warning":"1"},body:JSON.stringify({pin:getPin(),mobile:m,text:txt})})
  .then(function(r){return r.json()}).then(function(j){if(j&&j.ok){waMark(k);kmToast("✔ ग्राहक को WhatsApp मैसेज चला गया ("+m+")")}else waCheck(o,m,txt,k,j&&j.error)})
@@ -1330,6 +1345,11 @@ function draw(){var fb=document.getElementById("bfb"),other=cmode||(typeof custM
  var L=orders.filter(function(o){var s=ns(o.status);return isRep(o)&&!expired(o)&&(s==="New"||s==="Confirmed")}),n=0;L.forEach(function(o){n+=num(o.qty)||1});
  box.className=mode?"on":"";box.innerHTML="🔧 With Repairing RS<br>आज दुकान पर आने वाले आइटम: "+n+" (ऑर्डर "+L.length+")<br><small>"+(mode?"← सामान्य ऑर्डर पर वापस जाएँ":"देखने के लिए दबाइए")+"</small>"}
 box.onclick=function(){mode=!mode;tab="New";render()};
+/* ⬅ रिपेयरिंग से बाहर आने का तीर */
+var bk=document.createElement("button");bk.type="button";bk.id="krback";bk.textContent="⬅ वापस";
+bk.style.cssText="display:none;position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:999;background:#7c2d12;color:#fff;border:2px solid #fff;border-radius:999px;padding:14px 22px;font-size:20px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.35);cursor:pointer;font-family:inherit";
+document.body.appendChild(bk);
+bk.onclick=function(){mode=false;tab="New";hs.value="";render();window.scrollTo(0,0)};
 /* रिपेयरिंग बॉक्स के अंदर सिर्फ़ 4 विकल्प */
 var RT=[["New","🆕 New Order"],["Done","✅ Done"],["Cancelled","✖ Cancel"],["RHist","📜 View History"]];
 function inRep(){var fb=document.getElementById("bfb");return mode&&!cmode&&!(typeof custMode!=="undefined"&&custMode)&&!(fb&&fb.classList.contains("on"))}
@@ -1346,7 +1366,7 @@ function history_(){var q=hs.value.replace(/\D/g,"");if(q.length>10)q=q.slice(-1
  document.getElementById("list").innerHTML=h+(L.length?'':'<div class="empty">'+(q?'इस नंबर की कोई रिपेयर हिस्ट्री नहीं मिली':'अभी कोई रिपेयर Done नहीं हुआ')+'</div>')}
 hs.addEventListener("input",function(){render()});
 var _r=render;render=function(){if(inRep()){if(!RT.some(function(T){return T[0]===tab}))tab="New"}else if(tab==="RHist")tab="New";
- var r=_r.apply(this,arguments);try{draw();var on=inRep()&&tab==="RHist";hs.style.display=on?"block":"none";if(on)history_()}catch(e){}return r};
+ var r=_r.apply(this,arguments);try{draw();var on=inRep()&&tab==="RHist";hs.style.display=on?"block":"none";bk.style.display=inRep()?"block":"none";if(on)history_()}catch(e){}return r};
 document.getElementById("q").addEventListener("input",function(){render()});
 render();
 })();
