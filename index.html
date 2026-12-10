@@ -946,11 +946,17 @@ function drawFb(){var q=(el("q").value||"").trim().toLowerCase(),h="",rows=[],se
  if(!rows.length)h+='<div class="empty">'+(fbItems.length?'कोई आइटम नहीं मिला':'⏳ आइटम की लिस्ट आ रही है…')+'</div>';
  el("list").innerHTML=h}
 /* dialog */
+/* ===== F/B ki nichli seema: kharid rate + delivery boy se kam rate nahi banega ===== */
+function fbBoy(p){return p>100&&p<=500?15:10}
+function fbKh(k){try{return JSON.parse(localStorage.getItem("kms_fb_kharid")||"{}")[k]||""}catch(e){return""}}
+function fbKhSave(k,v){try{var m=JSON.parse(localStorage.getItem("kms_fb_kharid")||"{}");m[k]=v;localStorage.setItem("kms_fb_kharid",JSON.stringify(m))}catch(e){}}
+function fbFloor(o,k,p){var f=num(o.Floor);if(f>0)return f;p=num(p===undefined?fbKh(k):p);return p>0?p+fbBoy(p):null}
 function openFb(k){var o=rowOf(k);if(!o)return;var e=fbS[k],lv=liveE(e),rem=lv?Math.max(1,Math.ceil((e.end-nowS())/60000)):60,
  M0=lv&&e.mr?e.mr:(num(o.MRate)!==null?num(o.MRate):num(o.Rate)),R0=lv?e.r:num(o.Rate),P0=e&&e.pcs>0?e.pcs:10;
  openSheet('<h3>\uD83D\uDD25 F/B – '+esc(o.Item)+'</h3><p>अभी का रेट: <b>'+(num(o.Rate)!==null?inr(o.Rate):"—")+'</b>'+(num(o.MRate)!==null?' (कटा हुआ '+inr(o.MRate)+')':'')+'</p>'
  +'<div class="fbrow2"><div><label class="fbl">कटा हुआ ₹ (Market)</label><input id="fbm" type="tel" inputmode="decimal" value="'+esc(M0==null?"":M0)+'"></div><div><label class="fbl">F/B ₹ (ग्राहक को)</label><input id="fbr" type="tel" inputmode="decimal" value="'+esc(R0==null?"":R0)+'"></div></div>'
- +'<label class="fbl">⏱ F/B समय (मिनट)</label><input id="fbt" type="tel" inputmode="numeric" value="'+rem+'">'
+ +'<label class="fbl">खरीद रेट ₹ (सिर्फ़ आपको दिखेगा)</label><input id="fbk" type="tel" inputmode="decimal" value="'+esc(fbKh(k))+'"><div class="fbpv" id="fbmin"></div>'
++'<label class="fbl">⏱ F/B समय (मिनट)</label><input id="fbt" type="tel" inputmode="numeric" value="'+rem+'">'
  +'<div class="fbch"><button type="button" data-fba="10">+10</button><button type="button" data-fba="30">+30</button><button type="button" data-fba="60">+60</button><button type="button" data-fba="120">+120</button></div>'
  +(lv?'<div class="fbtm">⏳ अभी बचा: <b data-fbt="'+esc(k)+'">'+fT(e.end-nowS())+'</b></div>':'')
  +'<div class="fbsw"><span>F/B '+(lv?'चालू है':'बंद है')+'</span><button type="button" class="tgl'+(lv?' on':'')+'" id="fbtg" aria-label="ON / OFF"></button></div>'
@@ -959,21 +965,28 @@ function openFb(k){var o=rowOf(k);if(!o)return;var e=fbS[k],lv=liveE(e),rem=lv?M
  +'<div class="fbpv" id="fbpv"></div><div id="msg"></div>'
  +'<div class="r"><button class="no" id="fbx">बंद</button><button class="ok" id="fbs">\uD83D\uDD25 '+(lv?'Save (बदलें)':'F/B चालू करें')+'</button></div>');
  function pv(){var t=Math.round(num(el("fbt").value)||0),p=Math.round(num(el("fbp").value)||0);el("fbpv").textContent="ग्राहक को दिखेगा: \uD83D\uDD25 F/B ऑफर – ये आइटम सिर्फ़ "+mT(lv?(e.tot||t):t)+" के लिए है"+(p>0?" · कुल "+p+" piece":"")+" · रेट ₹"+(num(el("fbr").value)||0)}
+ function mn(){var f=fbFloor(o,k,el("fbk").value),s=num(o.Rate);el("fbmin").textContent=f===null?"⚠ खरीद रेट डालिए, तभी F/B बनेगा":"सबसे कम F/B रेट: ₹"+f+(s>f?" (ज़्यादा से ज़्यादा ₹"+Math.round((s-f)*100)/100+" कम)":"")}
+ mn();el("fbk").addEventListener("input",mn);
  pv();["fbm","fbr","fbt","fbp"].forEach(function(i){el(i).addEventListener("input",pv)});
  Array.prototype.forEach.call(document.querySelectorAll("#shb [data-fba]"),function(b){b.onclick=function(){el("fbt").value=(Math.round(num(el("fbt").value)||0)+Number(b.getAttribute("data-fba")));pv()}});
  el("fbx").onclick=closeSheet;
  function save(){var m=num(el("fbm").value),r=num(el("fbr").value),t=Math.round(num(el("fbt").value)||0),p=Math.round(num(el("fbp").value)||0),ms=el("msg");
   if(r===null||r<=0){ms.textContent="⚠ F/B का ₹ रेट डालिए";return}if(m!==null&&m<0){ms.textContent="⚠ कटा हुआ ₹ गलत है";return}if(t<1){ms.textContent="⚠ समय (मिनट) डालिए";return}
+  var fl=fbFloor(o,k,el("fbk").value);
+  if(fl===null){ms.style.color="#c0160c";ms.textContent="⚠ पहले खरीद रेट डालिए";return}
+  if(r<fl){ms.style.color="#c0160c";ms.textContent="⛔ घाटा होगा! ₹"+fl+" से कम F/B नहीं बन सकता";return}
+  fbKhSave(k,el("fbk").value);
   ms.style.color="#555";ms.textContent="⏳ सेव हो रहा है…";
   call({action:"set",key:k,name:o.Item,mr:m===null?0:m,r:r,mins:t,pcs:p},function(j){if(j&&j.ok){closeSheet();reload()}else{ms.style.color="#c0160c";ms.textContent=j?"⚠ सेव नहीं हुआ ("+(j.err||"")+")":"⚠ Script तक नहीं पहुँचे – लिंक / नेट जाँचिए"}})}
  el("fbs").onclick=save;
  el("fbtg").onclick=function(){var ms=el("msg");
   if(lv){ms.textContent="⏳ बंद हो रहा है…";call({action:"off",key:k},function(j){if(j&&j.ok){closeSheet();reload()}else ms.textContent="⚠ बंद नहीं हुआ"});return}
-  if(e&&e.left>0&&(!(e.pcs>0)||e.sold<e.pcs)){ms.textContent="⏳ चालू हो रहा है…";call({action:"on",key:k},function(j){if(j&&j.ok){closeSheet();reload()}else ms.textContent="⚠ चालू नहीं हुआ"});return}
+  if(e&&e.left>0&&(!(e.pcs>0)||e.sold<e.pcs)){var f2=fbFloor(o,k,el("fbk").value);if(f2===null||e.r<f2){save();return}ms.textContent="⏳ चालू हो रहा है…";call({action:"on",key:k},function(j){if(j&&j.ok){closeSheet();reload()}else ms.textContent="⚠ चालू नहीं हुआ"});return}
   save()}}
 function quickSw(k){var e=fbS[k];if(!e)return;
  if(liveE(e)){call({action:"off",key:k},function(){reload()});return}
- if(e.left>0&&(!(e.pcs>0)||e.sold<e.pcs)){call({action:"on",key:k},function(j){if(j&&j.ok)reload();else openFb(k)});return}
+ var o2=rowOf(k),f3=o2?fbFloor(o2,k):null;
+ if(f3!==null&&e.r>=f3&&e.left>0&&(!(e.pcs>0)||e.sold<e.pcs)){call({action:"on",key:k},function(j){if(j&&j.ok)reload();else openFb(k)});return}
  openFb(k)}
 /* list ke click */
 el("list").addEventListener("click",function(ev){if(!fbMode)return;var t=ev.target;if(!t.closest)return;
