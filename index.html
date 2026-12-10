@@ -916,7 +916,7 @@ function mT(m){m=Math.round(Number(m)||0);if(m<60)return m+" मिनट";var h
 function nowS(){return Date.now()+fbOff}
 function liveE(e){return!!(e&&e.on&&e.end>nowS()&&(!(e.pcs>0)||e.sold<e.pcs))}
 /* server se baat */
-function loadItems(cb){var u=getUrl();if(!u){fbErr="Google Script का लिंक नहीं मिला";cb&&cb();return}
+function loadItems(cb){khLoad();var u=getUrl();if(!u){fbErr="Google Script का लिंक नहीं मिला";cb&&cb();return}
  fetch(u+(u.indexOf("?")<0?"?":"&")+"action=items&v=&t="+Date.now()).then(function(r){return r.json()}).then(function(j){
   if(j&&j.ok&&j.items){fbItems=j.items.filter(function(x){return x&&x.Item!=null&&String(x.Item).indexOf("~~")!==0}).map(prep);fbIT=Date.now()}else fbErr="आइटम की लिस्ट नहीं आई";cb&&cb()}).catch(function(){fbErr="⚠ आइटम की लिस्ट नहीं आ सकी – नेट जाँचिए";cb&&cb()})}
 function loadState(cb){var u=fbUrl();if(!u){cb&&cb();return}
@@ -950,7 +950,14 @@ function drawFb(){var q=(el("q").value||"").trim().toLowerCase(),h="",rows=[],se
 function fbBoy(p){return p>100&&p<=500?15:10}
 function fbKh(k){try{return JSON.parse(localStorage.getItem("kms_fb_kharid")||"{}")[k]||""}catch(e){return""}}
 function fbKhSave(k,v){try{var m=JSON.parse(localStorage.getItem("kms_fb_kharid")||"{}");m[k]=v;localStorage.setItem("kms_fb_kharid",JSON.stringify(m))}catch(e){}}
-function fbFloor(o,k,p){var f=num(o.Floor);if(f>0)return f;p=num(p===undefined?fbKh(k):p);return p>0?p+fbBoy(p):null}
+var KH={},khMsg="";
+function khLoad(cb){var u=getUrl(),key="";try{key=localStorage.getItem("kms_kh_key")||""}catch(e){}
+ if(!key){key=String(prompt("खरीद रेट अपने-आप लाने के लिए KH_KEY डालिए (GS कोड में लिखी है, सिर्फ़ एक बार):")||"").trim()}
+ if(!u||!key){cb&&cb();return}
+ fetch(u+(u.indexOf("?")<0?"?":"&")+"action=kharid&key="+encodeURIComponent(key)+"&t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+  if(j&&j.ok&&j.rows){KH=j.rows;khMsg="";try{localStorage.setItem("kms_kh_key",key)}catch(e){}}else{khMsg="KH_KEY गलत है या नया GS deploy नहीं हुआ";try{localStorage.removeItem("kms_kh_key")}catch(e){}}cb&&cb()}).catch(function(){khMsg="नेट से खरीद रेट नहीं आया";cb&&cb()})}
+function khOf(k){var x=KH[k];return x&&x[0]>0?x:null}
+function fbFloor(o,k,p){var x=khOf(k);if(x)return x[0]+x[1];p=num(p===undefined?fbKh(k):p);return p>0?p+fbBoy(p):null}
 function openFb(k){var o=rowOf(k);if(!o)return;var e=fbS[k],lv=liveE(e),rem=lv?Math.max(1,Math.ceil((e.end-nowS())/60000)):60,
  M0=lv&&e.mr?e.mr:(num(o.MRate)!==null?num(o.MRate):num(o.Rate)),R0=lv?e.r:num(o.Rate),P0=e&&e.pcs>0?e.pcs:10;
  openSheet('<h3>\uD83D\uDD25 F/B – '+esc(o.Item)+'</h3><p>अभी का रेट: <b>'+(num(o.Rate)!==null?inr(o.Rate):"—")+'</b>'+(num(o.MRate)!==null?' (कटा हुआ '+inr(o.MRate)+')':'')+'</p>'
@@ -965,8 +972,9 @@ function openFb(k){var o=rowOf(k);if(!o)return;var e=fbS[k],lv=liveE(e),rem=lv?M
  +'<div class="fbpv" id="fbpv"></div><div id="msg"></div>'
  +'<div class="r"><button class="no" id="fbx">बंद</button><button class="ok" id="fbs">\uD83D\uDD25 '+(lv?'Save (बदलें)':'F/B चालू करें')+'</button></div>');
  function pv(){var t=Math.round(num(el("fbt").value)||0),p=Math.round(num(el("fbp").value)||0);el("fbpv").textContent="ग्राहक को दिखेगा: \uD83D\uDD25 F/B ऑफर – ये आइटम सिर्फ़ "+mT(lv?(e.tot||t):t)+" के लिए है"+(p>0?" · कुल "+p+" piece":"")+" · रेट ₹"+(num(el("fbr").value)||0)}
- function mn(){var f=fbFloor(o,k,el("fbk").value),s=num(o.Rate);el("fbmin").textContent=f===null?"⚠ खरीद रेट डालिए, तभी F/B बनेगा":"सबसे कम F/B रेट: ₹"+f+(s>f?" (ज़्यादा से ज़्यादा ₹"+Math.round((s-f)*100)/100+" कम)":"")}
- mn();el("fbk").addEventListener("input",mn);
+ function mn(){var x=khOf(k),i=el("fbk");if(!i)return;if(x){i.value=x[0];i.readOnly=true}
+ var f=fbFloor(o,k,i.value),s=num(o.Rate),p=num(i.value),b=x?x[1]:fbBoy(p);el("fbmin").textContent=f===null?"⚠ "+(khMsg||"खरीद रेट डालिए, तभी F/B बनेगा"):"खरीद ₹"+p+" + डिलीवरी बॉय ₹"+b+" = सबसे कम F/B रेट: ₹"+f+(s>f?" (ज़्यादा से ज़्यादा ₹"+Math.round((s-f)*100)/100+" कम)":"")}
+ mn();el("fbk").addEventListener("input",mn);khLoad(mn);
  pv();["fbm","fbr","fbt","fbp"].forEach(function(i){el(i).addEventListener("input",pv)});
  Array.prototype.forEach.call(document.querySelectorAll("#shb [data-fba]"),function(b){b.onclick=function(){el("fbt").value=(Math.round(num(el("fbt").value)||0)+Number(b.getAttribute("data-fba")));pv()}});
  el("fbx").onclick=closeSheet;
@@ -975,7 +983,7 @@ function openFb(k){var o=rowOf(k);if(!o)return;var e=fbS[k],lv=liveE(e),rem=lv?M
   var fl=fbFloor(o,k,el("fbk").value);
   if(fl===null){ms.style.color="#c0160c";ms.textContent="⚠ पहले खरीद रेट डालिए";return}
   if(r<fl){ms.style.color="#c0160c";ms.textContent="⛔ घाटा होगा! ₹"+fl+" से कम F/B नहीं बन सकता";return}
-  fbKhSave(k,el("fbk").value);
+  if(!khOf(k))fbKhSave(k,el("fbk").value);
   ms.style.color="#555";ms.textContent="⏳ सेव हो रहा है…";
   call({action:"set",key:k,name:o.Item,mr:m===null?0:m,r:r,mins:t,pcs:p},function(j){if(j&&j.ok){closeSheet();reload()}else{ms.style.color="#c0160c";ms.textContent=j?"⚠ सेव नहीं हुआ ("+(j.err||"")+")":"⚠ Script तक नहीं पहुँचे – लिंक / नेट जाँचिए"}})}
  el("fbs").onclick=save;
