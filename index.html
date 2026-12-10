@@ -927,9 +927,11 @@ function call(p,cb){var u=fbUrl();if(!u){alert("पहले F/B Google Script �
 function reload(){loadState(function(){if(fbMode)drawFb()})}
 /* list */
 function rowOf(k){for(var i=0;i<fbItems.length;i++)if(fbItems[i].k===k)return fbItems[i];var e=fbS[k];return e?{Item:e.n||"",SKU:"",Rate:e.r,MRate:e.mr,th:"",k:k}:null}
+function soldMsg(e){return'❌ यह '+e.pcs+' पीस का ऑर्डर हो चुका है, इसलिए यह F/B क्लोज हो चुका है'}
 function statusHtml(k,e){if(!e)return"";var left=e.left>0?Math.ceil(e.left/60000):0;
  if(liveE(e))return'<div class="fbs live"><span>\uD83D\uDD25 F/B चालू: <b>₹'+esc(e.r)+'</b>'+(e.mr?' <s style="opacity:.7">₹'+esc(e.mr)+'</s>':'')+'<br>⏱ <b data-fbt="'+esc(k)+'">'+fT(e.end-nowS())+'</b>'+(e.pcs>0?' · \uD83D\uDED2 '+e.sold+'/'+e.pcs+' बिके':'')+'</span><button class="tgl on" data-fbsw="'+esc(k)+'" aria-label="OFF करें"></button></div>';
  var why=e.why==="pcs"?"✔ सारे piece बिक गए – F/B बंद":e.why==="time"?"⌛ समय पूरा – F/B बंद":(left>0?"⏸ F/B बंद (बचा समय "+mT(left)+")":"F/B बंद");
+ if(e.pcs>0&&e.sold>=e.pcs)return'<div class="fbs off" style="background:#fee2e2;color:#b91c1c;border:2px solid #dc2626;font-weight:900"><span>'+soldMsg(e)+'</span></div>';
  return'<div class="fbs off"><span>'+why+(e.pcs>0?' · '+e.sold+'/'+e.pcs+' बिके':'')+'</span>'+(left>0&&(!(e.pcs>0)||e.sold<e.pcs)?'<button class="tgl" data-fbsw="'+esc(k)+'" aria-label="ON करें"></button>':'')+'</div>'}
 function rowHtml(o,e){var k=o.k,im=o.th?'<img alt="" loading="lazy" decoding="async" src="'+esc(o.th)+'">':'\uD83D\uDCE6',M=num(o.MRate),R=num(o.Rate);
  return'<div class="oc"><div class="sec"><div class="it"><div class="th">'+im+'</div><div style="flex:1;min-width:0"><div class="in">'+esc(o.Item)+'</div>'+(o.SKU!==""&&o.SKU!=null?'<div class="ch"><span class="cp">SKU: '+esc(o.SKU)+'</span></div>':'')
@@ -966,6 +968,7 @@ function fbFloor(o,k,p){var x=khOf(k);if(x)return x[0]+x[1];p=num(p===undefined?
 function openFb(k){var o=rowOf(k);if(!o)return;var e=fbS[k],lv=liveE(e),rem=lv?Math.max(1,Math.ceil((e.end-nowS())/60000)):60,
  M0=lv&&e.mr?e.mr:(num(o.MRate)!==null?num(o.MRate):num(o.Rate)),R0=lv?e.r:num(o.Rate),P0=e&&e.pcs>0?e.pcs:10;
  openSheet('<h3>\uD83D\uDD25 F/B – '+esc(o.Item)+'</h3><p>अभी का रेट: <b>'+(num(o.Rate)!==null?inr(o.Rate):"—")+'</b></p>'
+ +(e&&e.pcs>0&&e.sold>=e.pcs?'<p style="background:#fee2e2;color:#b91c1c;border:2px solid #dc2626;border-radius:10px;padding:10px;font-weight:900">'+soldMsg(e)+'</p>':'')
  +'<label class="fbl">F/B ₹ (ग्राहक को दिखेगा और इसी रेट पर ऑर्डर बुक होगा)</label><input id="fbr" type="tel" inputmode="decimal" value="'+esc(R0==null?"":R0)+'">'
  +'<label class="fbl" id="fbkl">खरीद रेट ₹ (सिर्फ़ आपको दिखेगा)</label><input id="fbk" type="tel" inputmode="decimal" value="'+esc(fbKh(k))+'"><div class="fbpv" id="fbmin"></div>'
 +'<label class="fbl">⏱ F/B समय (मिनट)</label><input id="fbt" type="tel" inputmode="numeric" value="'+rem+'">'
@@ -976,7 +979,7 @@ function openFb(k){var o=rowOf(k);if(!o)return;var e=fbS[k],lv=liveE(e),rem=lv?M
  +(e&&e.pcs>0?'<div class="fbtm" style="font-size:13px">अब तक '+e.sold+' बिके · '+Math.max(0,e.pcs-e.sold)+' बचे (पूरे बिकते ही F/B अपने-आप बंद)</div>':'')
  +'<div class="fbpv" id="fbpv"></div><div id="msg"></div>'
  +'<div class="r"><button class="no" id="fbx">बंद</button><button class="ok" id="fbs">\uD83D\uDD25 '+(lv?'Save (बदलें)':'F/B चालू करें')+'</button></div>');
- function pv(){var t=Math.round(num(el("fbt").value)||0),p=Math.round(num(el("fbp").value)||0);el("fbpv").textContent="ग्राहक को दिखेगा: \uD83D\uDD25 F/B ऑफर – ये आइटम सिर्फ़ "+mT(lv?(e.tot||t):t)+" के लिए है"+(p>0?" · कुल "+p+" piece":"")+" · रेट ₹"+(num(el("fbr").value)||0)}
+ function pv(){var t=Math.round(num(el("fbt").value)||0),p=Math.round(num(el("fbp").value)||0);el("fbpv").textContent="ग्राहक को दिखेगा: \uD83D\uDD25 F/B ऑफर – ये आइटम सिर्फ़ "+mT(lv?(e.tot||t):t)+" के लिए है"+" · रेट ₹"+(num(el("fbr").value)||0)}
  function mn(){var x=khOf(k),i=el("fbk"),lb=el("fbkl");if(!i)return;
  if(x){i.value=x[0]+x[1];i.readOnly=true;if(lb)lb.textContent="खरीद रेट + डिलीवरी बॉय ₹ (₹"+x[0]+" + ₹"+x[1]+") – सिर्फ़ आपको दिखेगा, बदल नहीं सकते"}
  else if(lb)lb.textContent="खरीद रेट ₹ (सिर्फ़ आपको दिखेगा)";
