@@ -951,17 +951,16 @@ function fbBoy(p){return p>100&&p<=500?15:10}
 function fbKh(k){try{return JSON.parse(localStorage.getItem("kms_fb_kharid")||"{}")[k]||""}catch(e){return""}}
 function fbKhSave(k,v){try{var m=JSON.parse(localStorage.getItem("kms_fb_kharid")||"{}");m[k]=v;localStorage.setItem("kms_fb_kharid",JSON.stringify(m))}catch(e){}}
 var KH={},khMsg="",khOk=0;
-function khLoad(cb){var u=getUrl(),key="";try{key=localStorage.getItem("kms_kh_key")||""}catch(e){}
- if(!key){key=String(prompt("खरीद रेट अपने-आप लाने के लिए KH_KEY डालिए (GS कोड में लिखी है, सिर्फ़ एक बार):")||"").trim()}
+function khLoad(cb){var u=getUrl(),key="king-kharid-346819b013523c55";
  if(!u||!key){cb&&cb();return}
  fetch(u+(u.indexOf("?")<0?"?":"&")+"action=kharid&key="+encodeURIComponent(key)+"&t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
-   if(j&&j.ok&&j.rows){KH=j.rows;khMsg="";khOk=1;try{localStorage.setItem("kms_kh_key",key)}catch(e){}}
+   if(j&&j.ok&&j.rows){KH=j.rows;khMsg="";khOk=1}
    else{khOk=0;var er=j&&(j.error||j.err||j.msg)?String(j.error||j.err||j.msg):"",oldGs=!!(j&&(j.items||j.ok));
     if(j&&j.ok)khMsg="GS चल रहा है पर उसमें खरीद रेट वाला नया कोड नहीं है – नया KING_ALL_IN_ONE.gs डालकर Deploy → New version कीजिए";
     else if(j&&j.items)khMsg="पुराना GS चल रहा है (खरीद रेट वाला नया कोड नहीं) – नया कोड डालकर Deploy → New version कीजिए";
     else if(er)khMsg="GS ने कहा: "+er+" (KH_KEY या नया GS deploy जाँचिए)";
     else khMsg="KH_KEY गलत है या नया GS deploy नहीं हुआ";
-    if(!oldGs){try{localStorage.removeItem("kms_kh_key")}catch(e){}}}cb&&cb()}).catch(function(){khMsg="नेट से खरीद रेट नहीं आया";cb&&cb()})}
+    }cb&&cb()}).catch(function(){khMsg="नेट से खरीद रेट नहीं आया";cb&&cb()})}
 function khOf(k){var x=KH[k];return x&&x[0]>0?x:null}
 function fbFloor(o,k,p){var x=khOf(k);if(x)return x[0]+x[1];p=num(p===undefined?fbKh(k):p);return p>0?p+fbBoy(p):null}
 function openFb(k){var o=rowOf(k);if(!o)return;var e=fbS[k],lv=liveE(e),rem=lv?Math.max(1,Math.ceil((e.end-nowS())/60000)):60,
