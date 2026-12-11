@@ -263,9 +263,13 @@ if(s==="New")h+=B("b1","Confirmed","✔ Order Confirmed")+B("b3","Cancelled","�
 else if(s==="Confirmed")h+=B("b5","Shipped","📦 Shipped")+B("b3","Cancelled","✖ Cancel Order");
 else if(s==="Shipped")h+=B("b6","OutForDelivery","🛵 Out For Delivery")+B("b3","Cancelled","✖ Cancel Order");
 else if(s==="OutForDelivery"){ensureBoy(o);var dm=dd[o.id]!==undefined?dd[o.id]:(o.dboy||""),ok=tel10(dm).length===10;
-h+=dlBox(o,id,dm)
+if(o.delivery==="घर"&&ok){h+=odLock(dm)}
+else if(o.delivery==="घर"){h+=dlBox(o,id,dm)}
+else h+=dlBox(o,id,dm)
 +'<div class="dbtn" style="display:'+(ok?'flex':'none')+'">'+B("b2","Done","✅ Done Delivery")+B("b3","DelCancelled","❌ Cancel Delivery")+'</div>'}
 return h}
+/* Out For Delivery के बाद Done/Cancel सिर्फ़ डिलीवरी बॉय की ID से होगा; दुकान के पैनल में सिर्फ़ यह संदेश दिखेगा */
+function odLock(dm){return '<div class="nt b" style="flex:1 1 100%">🛵 यह ऑर्डर '+boyTxt(dm)+' के पास डिलीवरी के लिए गया है<br><span style="font-size:12px">✅ Done / ❌ Cancel सिर्फ़ डिलीवरी बॉय अपनी ID से करेगा</span></div>'}
 function kmWaUrl(m,t){m=String(m||"").replace(/\D/g,"").slice(-10);var mob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"");return mob?"https://wa.me/91"+m+(t?"?text="+encodeURIComponent(t):""):"https://web.whatsapp.com/send?phone=91"+m+(t?"&text="+encodeURIComponent(t):"")}
 function kmFullAddr(o){var a=[o.address,o.city].map(function(x){return String(x==null?"":x).trim()}).filter(Boolean).join(", ");var p=pinOf(o);if(p&&a.indexOf(p)<0)a+=(a?" - ":"")+p;return a}
 function kmAddr(o){var f=kmFullAddr(o);if(!f)return'<div class="kv"><span>📍 पता</span><span style="color:#b42410">⚠ पता नहीं भरा गया</span></div>';
@@ -330,6 +334,7 @@ h+='<div class="r"><button class="no" id="pkx">बंद</button></div>';openShe
 Array.prototype.forEach.call(document.querySelectorAll("#shb [data-pk]"),function(e){e.onclick=function(){var b=L[+e.getAttribute("data-pk")];closeSheet();cb(tel10(b.mobile))}});
 document.getElementById("pkx").onclick=closeSheet}
 function setStatus(id,s,pick){var o=find(id);if(!o)return;
+if(o.delivery==="घर"&&ns(o.status)==="OutForDelivery"&&(s==="Done"||s==="DelCancelled"||s==="Cancelled")){alert("🛵 यह ऑर्डर डिलीवरी बॉय के पास है।\nDone / Cancel सिर्फ़ डिलीवरी बॉय अपनी ID से कर सकता है।");return}
 if(s==="OutForDelivery"&&!pick&&o.delivery==="घर"&&tel10(o.dboy).length!==10){var BL=boysForOrder(o);if(BL.length>1){pickBoy(o,BL,function(mm){setStatus(id,s,mm)});return}}
 if(ns(o.status)==="New"&&s!=="New"&&s!=="Cancelled"&&!String(o.billno||"").trim()){alert("❌ Error: "+(o.no||"")+" ka bill अभी MUKESH_KUMAR से नहीं बना है।\n\nपहले बिल बनाइए, तब तक यह ऑर्डर \"Order Placed\" ही रहेगा।\n(बिल बनाने के बाद 🔄 रिफ्रेश करके फिर Confirm कीजिए)");return}
 var m=pick||"";if(s==="Done"||s==="DelCancelled"){m=tel10(dd[id]!==undefined?dd[id]:o.dboy);if(m.length!==10){alert("पहले डिलीवरी वाले का 10 अंक का मोबाइल नंबर डालिए");return}}
@@ -430,9 +435,10 @@ if(s==="New")a+=B("c1","ShopReceived","🏪 Shop Received")+B("c3","Cancelled","
 else if(s==="ShopReceived")a+=B("c1","Confirmed","✔ Complaint Confirmed")+B("c3","Cancelled","✖ Cancel");
 else if(s==="Confirmed")a+=B("b5","Shipped","📦 Shipped")+B("c3","Cancelled","✖ Cancel");
 else if(s==="Shipped")a+=B("b6","OutForDelivery","🛵 Out For Delivery")+B("c3","Cancelled","✖ Cancel");
-else if(s==="OutForDelivery"){var dm=dd[c.id]!==undefined?dd[c.id]:(c.dboy||""),ok=tel10(dm).length===10;a+=dlBox(c,id,dm)+'<div class="dbtn" style="display:'+(ok?"flex":"none")+'">'+B("b2","Done","✅ Done Delivery")+B("b3","DelCancelled","❌ Cancel Delivery")+'</div>'}
+else if(s==="OutForDelivery"){var dm=dd[c.id]!==undefined?dd[c.id]:(c.dboy||""),ok=tel10(dm).length===10;if(ok)a+=odLock(dm);else a+=dlBox(c,id,dm)}
 return h+a+'</div></div>'}
 function cSet(id,st){var c=cfind(id);if(!c)return;
+if(cns(c.status)==="OutForDelivery"&&tel10(c.dboy).length===10&&(st==="Done"||st==="DelCancelled"||st==="Cancelled")){alert("🛵 यह Complaint डिलीवरी बॉय के पास है।\nDone / Cancel सिर्फ़ डिलीवरी बॉय अपनी ID से कर सकता है।");return}
 if(st!=="Cancelled"&&st!=="ShopReceived"&&!String(c.billno||"").trim()){alert("❌ Error: "+(c.no||"")+" ka bill अभी MUKESH_KUMAR से नहीं बना है।\n\nपहले बिल बनाइए, तब तक यह Complaint \"Complaint Received\" ही रहेगी।\n(बिल बनाने के बाद 🔄 रिफ्रेश करके फिर दबाइए)");return}
 var m="";if(st==="Done"||st==="DelCancelled"){m=tel10(dd[id]!==undefined?dd[id]:c.dboy);if(m.length!==10){alert("पहले डिलीवरी वाला चुनिए");return}}
 var q={ShopReceived:"🏪 Shop Received करें? (",Confirmed:"✔ Complaint Confirm करें? (",Shipped:"📦 Shipped करें? (",OutForDelivery:"🛵 Out For Delivery करें? (",Done:"✅ Delivery Done करें? (",DelCancelled:"❌ Delivery Cancel करें? ("}[st];
