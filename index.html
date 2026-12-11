@@ -177,6 +177,7 @@ html:has(#ov.on),body:has(#ov.on){overflow:hidden}
 </style>
 <style id="kmstcss">.kmst{flex:none;margin-left:auto;width:66px;text-align:center;cursor:pointer}.kmst img{display:block;width:66px;height:66px;object-fit:cover;border-radius:8px;border:1.5px solid #0b57d0;background:#eee}.kmst small{display:block;font-size:10px;font-weight:800;color:#0b57d0;line-height:1.2;margin-top:3px}.kmse{font-size:26px}</style>
 <style id="kmclr">.kmclr{display:inline-block;margin:2px 0 0 6px;padding:1px 9px;border-radius:10px;background:#fff3cd;border:1px solid #f0c36d;color:#7a4b00;font-size:12px;font-weight:800;vertical-align:middle}</style>
+<style id="ophcss">.th{position:relative}.th .phb{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);color:#fff;font:700 9px/1.2 sans-serif;text-align:center;padding:2px 0;font-style:normal}[data-oph]{cursor:pointer}</style>
 </head>
 <body>
 <header>
@@ -279,7 +280,7 @@ function card(o){
 var M=num(o.mrate),R=num(o.rate),im=o.thumb?'<img src="'+esc(o.thumb)+'" alt="">':'📦',m=tel10(o.mobile),pn=pinOf(o),fin=isFinal(o);
 var h='<div class="oc ocg"><div class="oh"><div><div class="oid">'+(o.no?esc(o.no):'#'+esc(o.id)+(getUrl()?' <span style="font-size:11px;color:#888">(नंबर आ रहा है…)</span>':''))+(pn?'<span class="pc">📍 PIN '+esc(pn)+'</span>':'')+'</div><div class="otm">'+esc(fmt(o.time))+'</div></div><span class="st '+stCls(ns(o.status))+'">'+esc(SL[ns(o.status)]||o.status)+'</span></div>';
 h+='<div class="otk">'+trk(o)+(typeof kmRisk==='function'?kmRisk(o):'')+'</div>';
-h+='<div class="sec si"><div class="sl">🛒 आइटम की पूरी जानकारी</div><div class="it"><div class="th">'+im+'</div><div><div class="in">'+kmItemNm(o)+'</div><div class="pr">'+(M!==null?'<span class="pm">'+inr(M)+'</span>':'')+(R!==null?'<span class="pg">'+inr(R)+'</span>':'')+'</div>';
+h+='<div class="sec si"><div class="sl">🛒 आइटम की पूरी जानकारी</div><div class="it"><div class="th" data-oph="'+esc(o.sku==null?"":o.sku)+'" data-opi="'+esc(o.item||"")+'" data-opt="'+esc(o.thumb||"")+'">'+im+'<i class="phb">📷 सभी फोटो</i></div><div><div class="in">'+kmItemNm(o)+'</div><div class="pr">'+(M!==null?'<span class="pm">'+inr(M)+'</span>':'')+(R!==null?'<span class="pg">'+inr(R)+'</span>':'')+'</div>';
 h+='<div class="ch">'+(o.sku!==""&&o.sku!=null?'<span class="cp">SKU: '+esc(o.sku)+'</span>':'')+(o.warranty?'<span class="cp w">🛡 '+esc(o.warranty)+'</span>':'')+(o.stock?'<span class="cp">Stock: '+esc(o.stock)+'</span>':'')+'<span class="cp">मात्रा: '+esc(o.qty||1)+'</span></div></div>'+(o.shot?'<div class="kmst" data-shot="'+esc(o.id)+'" data-no="'+esc(o.no||"")+'">'+(o.sthumb?'<img alt="" src="'+esc(o.sthumb)+'">':'<span class="kmse">📷</span>')+'<small>पेमेंट का फोटो</small></div>':'')+'</div>';
 var T=(o.total!==""&&o.total!=null)?num(o.total):(R!==null?R*(num(o.qty)||1):null),OF=num(o.offer)||0,RF=String(o.offerref)==="1";
 h+='<div class="tot"><span>कुल रकम</span><span>'+(T!==null?inr(T):"—")+'</span></div>';
@@ -925,7 +926,7 @@ function isS(q){return q==="Yes"||q==="NO"||q==="Hai"||q==="Nahi hai"}
 function prep(o){var r={Item:String(o.Item==null?"":o.Item).trim(),SKU:o.SKU==null?"":o.SKU,Rate:o.Rate,MRate:o.MRate};
  if((r.SKU===""||r.SKU===null)&&o.Qty!==undefined&&o.Qty!==null&&o.Qty!==""&&!isS(o.Qty))r.SKU=String(o.Qty);
  var p=(o.Photos&&o.Photos.length)?o.Photos[0]:(o.Photo?String(o.Photo).split("|")[0]:"");
- r.th=/^https:\/\/lh3\.googleusercontent\.com\/d\/[^=?#]+$/.test(p)?p+"=w160":p;r.k=sKey(r);return r}
+ r.th=/^https:\/\/lh3\.googleusercontent\.com\/d\/[^=?#]+$/.test(p)?p+"=w160":p;var pl=(o.Photos&&o.Photos.length)?o.Photos:(o.Photo?String(o.Photo).split("|").filter(Boolean):[]);r.pa=pl.map(function(u){u=String(u);return /^https:\/\/lh3\.googleusercontent\.com\/d\/[^=?#]+$/.test(u)?u+"=w900":u.replace(/=w\d+$/,"=w900")});r.k=sKey(r);return r}
 function fT(ms){ms=Math.max(0,Math.floor(ms/1000));var h=Math.floor(ms/3600),m=Math.floor(ms%3600/60),s=ms%60;return(h<10?"0":"")+h+":"+(m<10?"0":"")+m+":"+(s<10?"0":"")+s}
 function mT(m){m=Math.round(Number(m)||0);if(m<60)return m+" मिनट";var h=Math.floor(m/60),r=m%60;return m+" मिनट ("+h+(r?" घंटे "+r+" मिनट":" घंटे")+")"}
 function nowS(){return Date.now()+fbOff}
@@ -934,6 +935,22 @@ function liveE(e){return!!(e&&e.on&&e.end>nowS()&&(!(e.pcs>0)||e.sold<e.pcs))}
 function loadItems(cb){khLoad();var u=getUrl();if(!u){fbErr="Google Script का लिंक नहीं मिला";cb&&cb();return}
  fetch(u+(u.indexOf("?")<0?"?":"&")+"action=items&v=&t="+Date.now()).then(function(r){return r.json()}).then(function(j){
   if(j&&j.ok&&j.items){fbItems=j.items.filter(function(x){return x&&x.Item!=null&&String(x.Item).indexOf("~~")!==0}).map(prep);fbIT=Date.now()}else fbErr="आइटम की लिस्ट नहीं आई";cb&&cb()}).catch(function(){fbErr="⚠ आइटम की लिस्ट नहीं आ सकी – नेट जाँचिए";cb&&cb()})}
+/* ऑर्डर के आइटम की सारी फोटो: फोटो दबाइए, swipe करके सब देखिए */
+function ophFind(sku,nm){var a=window.fbItems||[],i,x,l=String(nm||"").trim().toLowerCase();sku=String(sku==null?"":sku).trim();
+ if(sku!=="")for(i=0;i<a.length;i++){x=a[i];if(String(x.SKU).trim()===sku&&x.pa&&x.pa.length)return x.pa}
+ if(l)for(i=0;i<a.length;i++){x=a[i];if(String(x.Item).trim().toLowerCase()===l&&x.pa&&x.pa.length)return x.pa}
+ return[]}
+function ophOpen(list){var d=document.getElementById("ophv");
+ if(!d){d=document.createElement("div");d.id="ophv";d.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.92);display:none;flex-direction:column";
+  d.innerHTML='<div style="text-align:right;padding:10px"><button type="button" id="ophx" style="font-size:20px;padding:4px 16px;border:0;border-radius:8px;background:#fff">✕</button></div><div id="ophg" style="flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;align-items:center"></div><div id="ophn" style="color:#fff;text-align:center;padding:12px;font-weight:700"></div>';
+  document.body.appendChild(d);d.querySelector("#ophx").onclick=function(){d.style.display="none"};
+  d.querySelector("#ophg").addEventListener("scroll",function(){var g=this,n=g.children.length;d.querySelector("#ophn").textContent=(Math.round(g.scrollLeft/Math.max(1,g.clientWidth))+1)+" / "+n},{passive:true})}
+ var g=d.querySelector("#ophg");g.innerHTML=list.map(function(u){return'<img alt="" src="'+esc(u)+'" style="flex:none;width:100%;max-height:78vh;object-fit:contain;scroll-snap-align:center">'}).join("");g.scrollLeft=0;
+ d.querySelector("#ophn").textContent="1 / "+list.length;d.style.display="flex"}
+document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&e.target.closest("[data-oph]");if(!t)return;
+ var sku=t.getAttribute("data-oph"),nm=t.getAttribute("data-opi"),th=t.getAttribute("data-opt");
+ function go(){var l=ophFind(sku,nm);if(!l.length&&th)l=[th];if(l.length)ophOpen(l)}
+ if(window.fbItems&&window.fbItems.length)go();else loadItems(go)});
 function loadState(cb){var u=fbUrl();if(!u){cb&&cb();return}
  fetch(u+(u.indexOf("?")<0?"?":"&")+"action=all&tok="+encodeURIComponent(TOK)+"&t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
   if(j&&j.ok){fbOff=(Number(j.now)||Date.now())-Date.now();var m={};(j.list||[]).forEach(function(e){if(e&&e.k)m[e.k]=e});fbS=m;fbErr=""}else fbErr="⚠ F/B नहीं खुल पाया – Google Script का नया Deploy (New version) जाँचिए";cb&&cb()}).catch(function(){fbErr="⚠ F/B Script तक नहीं पहुँचे – नेट जाँचिए";cb&&cb()})}
