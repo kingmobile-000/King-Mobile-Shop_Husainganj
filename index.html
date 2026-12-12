@@ -336,7 +336,7 @@ document.getElementById("pkx").onclick=closeSheet}
 function setStatus(id,s,pick){var o=find(id);if(!o)return;
 if(o.delivery==="घर"&&ns(o.status)==="OutForDelivery"&&(s==="Done"||s==="DelCancelled"||s==="Cancelled")){alert("🛵 यह ऑर्डर डिलीवरी बॉय के पास है।\nDone / Cancel सिर्फ़ डिलीवरी बॉय अपनी ID से कर सकता है।");return}
 if(s==="OutForDelivery"&&!pick&&o.delivery==="घर"&&tel10(o.dboy).length!==10){var BL=boysForOrder(o);if(BL.length>1){pickBoy(o,BL,function(mm){setStatus(id,s,mm)});return}}
-if(ns(o.status)==="New"&&s!=="New"&&s!=="Cancelled"&&!String(o.billno||"").trim()){alert("❌ Error: "+(o.no||"")+" ka bill अभी MUKESH_KUMAR से नहीं बना है।\n\nपहले बिल बनाइए, तब तक यह ऑर्डर \"Order Placed\" ही रहेगा।\n(बिल बनाने के बाद 🔄 रिफ्रेश करके फिर Confirm कीजिए)");return}
+if(ns(o.status)==="New"&&s!=="New"&&s!=="Cancelled"&&!String(o.billno||"").trim()){if(window.kmBillBlock&&kmBillBlock(o))return;alert("❌ Error: "+(o.no||"")+" ka bill अभी MUKESH_KUMAR से नहीं बना है।\n\nपहले बिल बनाइए, तब तक यह ऑर्डर \"Order Placed\" ही रहेगा।\n(बिल बनाने के बाद 🔄 रिफ्रेश करके फिर Confirm कीजिए)");return}
 var m=pick||"";if(s==="Done"||s==="DelCancelled"){m=tel10(dd[id]!==undefined?dd[id]:o.dboy);if(m.length!==10){alert("पहले डिलीवरी वाले का 10 अंक का मोबाइल नंबर डालिए");return}}
 var ask=s==="Done"?"✅ Delivery Done करें? ("+(o.no||"")+")":s==="DelCancelled"?"❌ Delivery Cancel करें? ("+(o.no||"")+")":s==="Cancelled"?"✖ यह ऑर्डर रद्द करें? ("+(o.no||"")+")":"";
 function go(){var f={};
@@ -1456,6 +1456,49 @@ alert("⏳ अभी रुकिए!\n\nआप 5 मिनट के बाद 
 return false}
 var s0=setStatus;setStatus=function(id,st,pick){if(!ok(find(id),st))return;return s0.apply(this,arguments)};
 if(typeof cSet==="function"){var c0=cSet;cSet=function(id,st){if(!ok(cfind(id),st))return;return c0.apply(this,arguments)}}
+})();
+</script>
+
+<style id="kmbillcss">
+.oid{cursor:pointer}.oid::after{content:" ⓘ";font-size:13px;color:#2874f0}
+.kvo{cursor:pointer}
+.kbt{margin:6px 12px 10px;padding:10px 12px;border-radius:12px;font-size:13.5px;font-weight:800;line-height:1.6;background:#fff7e6;color:#7a4a00;border:2px solid #f5b942}
+.kbt.ok{background:#e3f6e8;color:#0a5d24;border-color:#4ade80}
+.kbt .kbc{display:block;font-size:26px;font-weight:900;letter-spacing:1px;color:#b42410;margin:2px 0;font-variant-numeric:tabular-nums}
+.kbt.ok .kbc{color:#0a5d24;font-size:18px}
+.kbt small{display:block;font-size:12px;font-weight:700;opacity:.85}
+</style>
+<script id="kmbill">
+/* ===== बिल सिर्फ़ ऑर्डर के 1 घंटे 5 मिनट बाद MUKESH_KUMAR Python प्रोग्राम से बनेगा – बाकी समय यहाँ लाइव दिखता है ===== */
+(function(){
+var WAIT=65*60*1000;
+function rcOrRep(o){try{if(typeof isRc==="function"&&isRc(o))return true}catch(e){}try{if(typeof isRep==="function"&&isRep(o))return true}catch(e){}return false}
+function applies(o){return !!o&&ns(o.status)==="New"&&!String(o.billno||"").trim()&&!rcOrRep(o)}
+function readyAt(o){var t=Date.parse(o.time);return isFinite(t)?t+WAIT:0}
+function two(n){return(n<10?"0":"")+n}
+function clock(ms){var t=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return two(h)+":"+two(m)+":"+two(s)}
+function inner(o){var r=readyAt(o);if(!r)return{ok:false,h:"ℹ ऑर्डर का समय नहीं मिला – MUKESH_KUMAR Python प्रोग्राम से बिल बनाइए"};
+ var left=r-Date.now();
+ if(left>0)return{ok:false,h:'⏳ बिल <b>MUKESH_KUMAR Python प्रोग्राम</b> से बनाइए – <b>1 घंटे बाद</b> (ऑर्डर के 1 घंटे 5 मिनट बाद) ही बिल बनेगा।<span class="kbc" data-bt="'+r+'">'+clock(left)+'</span>बाकी समय (घंटा : मिनट : सेकंड)<small>बिल बनने का समय: '+esc(fmt(new Date(r).toISOString()))+'</small>'};
+ return{ok:true,h:'✅ 1 घंटा 5 मिनट पूरे हो गए – अब <b>MUKESH_KUMAR Python प्रोग्राम</b> से बिल बनाइए।<small>बिल बनने के बाद 🔄 रिफ्रेश करके Confirm कीजिए</small>'}}
+function box(o){var i=inner(o);return'<div class="kbt'+(i.ok?' ok':'')+'" data-kb="'+esc(o.id)+'">'+i.h+'</div>'}
+/* कार्ड में बॉक्स */
+var _c=card;card=function(o){var h=_c(o);try{if(applies(o))h=h.replace('<div class="sec si">',function(m){return box(o)+m})}catch(e){}return h};
+/* लाइव गिनती */
+setInterval(function(){if(document.hidden)return;Array.prototype.forEach.call(document.querySelectorAll("[data-kb]"),function(b){var o=find(b.getAttribute("data-kb"));if(!o)return;
+ if(!applies(o)){var t=String(o.billno||"").trim();b.className="kbt ok";b.innerHTML=t?"✅ बिल बन गया: <b>"+esc(t)+"</b>":"";return}
+ var c=b.querySelector("[data-bt]");if(c){var left=Number(c.getAttribute("data-bt"))-Date.now();if(left>0){var x=clock(left);if(c.textContent!==x)c.textContent=x;return}}
+ var i=inner(o);b.className="kbt"+(i.ok?" ok":"");b.innerHTML=i.h})},1000);
+/* ऑर्डर नंबर पर क्लिक -> साफ़ जानकारी */
+function sheet(o,title){var i=inner(o),bn=String(o.billno||"").trim(),body=bn?'<div class="kbt ok">✅ बिल बन चुका है: <b>'+esc(bn)+'</b></div>':'<div class="kbt'+(i.ok?' ok':'')+'" data-kb="'+esc(o.id)+'">'+i.h+'</div>';
+ openSheet('<h3>'+esc(title||("🧾 "+(o.no||"#"+o.id)+" – बिल कब बनेगा?"))+'</h3>'+body+'<p style="font-size:13px;font-weight:700;color:#333;margin:6px 2px">नियम: बिल ऑर्डर के <b>1 घंटे 5 मिनट</b> बाद ही <b>MUKESH_KUMAR Python प्रोग्राम</b> से बनेगा। उससे पहले बिल मत बनाइए।</p><div class="r"><button class="ok" id="kbok">ठीक है</button></div>');
+ var b=document.getElementById("kbok");if(b)b.onclick=closeSheet}
+document.getElementById("list").addEventListener("click",function(e){var t=e.target;if(!t||!t.closest)return;var c=t.closest(".oc");if(!c||t.closest("a,button,input,[data-kad],[data-pvset],[data-shot]"))return;
+ if(!t.closest(".oid,.kvo"))return;var no=(c.querySelector(".oid")||{}).textContent||"",o=null;orders.forEach(function(x){if(!o&&x.no&&no.indexOf(x.no)>=0)o=x});if(!o)return;
+ if(!applies(o)&&!String(o.billno||"").trim())return;e.preventDefault();sheet(o)});
+/* Confirm / आगे वाला बटन दबाने पर (बिल नहीं बना है) */
+window.kmBillBlock=function(o){if(!applies(o))return false;var i=inner(o);
+ sheet(o,i.ok?("❌ "+(o.no||"")+" – बिल अभी नहीं बना"):("⏳ "+(o.no||"")+" – अभी बिल का समय नहीं हुआ"));return true};
 })();
 </script>
 </body>
