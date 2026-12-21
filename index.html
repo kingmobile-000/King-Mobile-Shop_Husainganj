@@ -966,7 +966,7 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&
 function loadState0(cb){var u=fbUrl();if(!u){cb&&cb();return}
  fetch(u+(u.indexOf("?")<0?"?":"&")+"action=all&tok="+encodeURIComponent(TOK)+"&t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
   if(j&&j.ok){fbOff=(Number(j.now)||Date.now())-Date.now();var m={};(j.list||[]).forEach(function(e){if(e&&e.k)m[e.k]=e});fbS=m;fbErr=""}else fbErr="⚠ F/B नहीं खुल पाया – Google Script का नया Deploy (New version) जाँचिए";cb&&cb()}).catch(function(){fbErr="⚠ F/B Script तक नहीं पहुँचे – नेट जाँचिए";cb&&cb()})}
-function bbfUrl(){return FB_URL_DEFAULT.replace(/([?&])fb=1/,"$1bbf=1")}
+function bbfUrl(){return FB_URL_DEFAULT+"&bbf=1"}
 function bbfMerge(cb){fetch(bbfUrl()+"&action=all&tok="+encodeURIComponent(TOK)+"&t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
   if(j&&j.ok&&j.list)j.list.forEach(function(x){if(x&&x.k&&x.bbf&&fbS[x.k]){var t=fbS[x.k];t.bbf=1;t.step=x.step;t.last=x.last;t.r0=x.r0;t.done=x.done||0}});cb&&cb()}).catch(function(){cb&&cb()})}
 function loadState(cb){loadState0(function(){bbfMerge(cb)})}
@@ -979,7 +979,7 @@ function reload(){loadState(function(){if(fbMode)drawFb()})}
 function rowOf(k){for(var i=0;i<fbItems.length;i++)if(fbItems[i].k===k)return fbItems[i];var e=fbS[k];return e?{Item:e.n||"",SKU:"",Rate:e.r,MRate:e.mr,th:"",k:k}:null}
 function soldMsg(e){return'❌ यह '+e.pcs+' पीस का ऑर्डर हो चुका है, इसलिए यह F/B क्लोज हो चुका है'}
 function statusHtml(k,e){if(!e)return"";var left=e.left>0?Math.ceil(e.left/60000):0;
- if(liveE(e)&&e.bbf){var _st=Number(e.step)||0,_ls=Number(e.last)||0,_nx=_ls>0?Math.min(Number(e.r)+_st,_ls):Number(e.r)+_st,_at=_ls>0&&Number(e.r)>=_ls;return'<div class="fbs live bbfl"><span>⭐ BBF चालू: <b>₹'+esc(e.r)+'</b> · हर Done ऑर्डर पर +₹'+esc(_st)+' · लास्ट ₹'+esc(_ls)+'<br>'+(_at?'🔒 लास्ट रेट पर पहुँच गया – अब इसी रेट पर बिकेगा':'अगला Done ऑर्डर होते ही ₹'+esc(_nx))+' · ⏱ <b data-fbt="'+esc(k)+'">'+fT(e.end-nowS())+'</b>'+(e.done>0?' · '+e.done+' ऑर्डर Done':'')+'</span><button class="tgl on" data-fbsw="'+esc(k)+'" aria-label="OFF करें"></button></div>'}
+ if(liveE(e)&&e.bbf){var _st=Number(e.step)||0,_ls=Number(e.last)||0,_nx=_ls>0?Math.min(Number(e.r)+_st,_ls):Number(e.r)+_st,_at=_ls>0&&Number(e.r)>=_ls;return'<div class="fbs live bbfl"><span>⭐ BBF चालू: <b>₹'+esc(e.r)+'</b> · हर ऑर्डर पर +₹'+esc(_st)+' · लास्ट ₹'+esc(_ls)+'<br>'+(_at?'🔒 लास्ट रेट पर पहुँच गया – अब इसी रेट पर बिकेगा':'अगला ऑर्डर होते ही ₹'+esc(_nx))+' · ⏱ <b data-fbt="'+esc(k)+'">'+fT(e.end-nowS())+'</b>'+(e.done>0?' · '+e.done+' ऑर्डर बुक':'')+'</span><button class="tgl on" data-fbsw="'+esc(k)+'" aria-label="OFF करें"></button></div>'}
  if(liveE(e))return'<div class="fbs live"><span>\uD83D\uDD25 F/B चालू: <b>₹'+esc(e.r)+'</b>'+(e.mr?' <s style="opacity:.7">₹'+esc(e.mr)+'</s>':'')+'<br>⏱ <b data-fbt="'+esc(k)+'">'+fT(e.end-nowS())+'</b>'+(e.pcs>0?' · \uD83D\uDED2 '+e.sold+'/'+e.pcs+' बिके':'')+'</span><button class="tgl on" data-fbsw="'+esc(k)+'" aria-label="OFF करें"></button></div>';
  var why=e.bbf?(e.why==="time"?"⌛ समय पूरा – BBF बंद":(left>0?"⏸ BBF बंद (बचा समय "+mT(left)+")":"BBF बंद")):e.why==="pcs"?"✔ सारे piece बिक गए – F/B बंद":e.why==="time"?"⌛ समय पूरा – F/B बंद":(left>0?"⏸ F/B बंद (बचा समय "+mT(left)+")":"F/B बंद");
  if(e.pcs>0&&e.sold>=e.pcs)return'<div class="fbs off" style="background:#fee2e2;color:#b91c1c;border:2px solid #dc2626;font-weight:900"><span>'+soldMsg(e)+'</span></div>';
@@ -1060,18 +1060,18 @@ function openBbf(k){var o=rowOf(k);if(!o)return;var e=fbS[k],lv=liveE(e)&&e.bbf,
  openSheet('<h3>⭐ BBF – '+esc(o.Item)+'</h3><p>अभी का रेट: <b>'+(num(o.Rate)!==null?inr(o.Rate):"—")+'</b></p>'
  +(e&&!e.bbf&&liveE(e)?'<p style="background:#fff1e6;color:#b34500;border:1px solid #ffb27a;border-radius:10px;padding:8px 10px;font-weight:800">🔥 इस आइटम पर F/B लगा है – BBF चालू करने पर F/B बंद हो जाएगा</p>':'')
  +'<label class="fbl">शुरू का ₹ (पहला ऑर्डर इसी रेट पर – खरीद रेट से कम भी चलेगा)</label><input id="bbr" type="tel" inputmode="decimal" placeholder="जैसे 1  या  500×50" value="'+esc(R0)+'">'
- +'<div class="bbfx"><div><label class="fbl">हर Done ऑर्डर पर +₹</label><input id="bbs" type="tel" inputmode="decimal" placeholder="जैसे 1 / 50" value="'+esc(S0)+'"></div>'
+ +'<div class="bbfx"><div><label class="fbl">हर ऑर्डर पर +₹</label><input id="bbs" type="tel" inputmode="decimal" placeholder="जैसे 1 / 50" value="'+esc(S0)+'"></div>'
  +'<div><label class="fbl">लास्ट ₹ (यहाँ रुकेगा)</label><input id="bbl" type="tel" inputmode="decimal" placeholder="जैसे 40 / 1000" value="'+esc(L0)+'"></div></div>'
  +(function(){var x=khOf(k);return x?'<div class="fbtm" style="font-size:13px">खरीद ₹'+x[0]+' + डिलीवरी बॉय ₹'+x[1]+' (सिर्फ़ आपको जानकारी के लिए – BBF इससे कम भी चलेगा)</div>':''})()
  +'<label class="fbl">⏱ BBF समय (मिनट)</label><input id="bbt" type="tel" inputmode="numeric" value="'+rem+'">'
  +'<div class="fbch"><button type="button" data-bba="60">+1 घंटा</button><button type="button" data-bba="120">+2</button><button type="button" data-bba="240">+4</button><button type="button" data-bba="300">+5</button></div>'
- +(lv?'<div class="fbtm">⏳ अभी बचा: <b data-fbt="'+esc(k)+'">'+fT(e.end-nowS())+'</b> · अभी रेट ₹'+esc(e.r)+(e.done>0?' · '+e.done+' ऑर्डर Done':'')+'</div>':'')
+ +(lv?'<div class="fbtm">⏳ अभी बचा: <b data-fbt="'+esc(k)+'">'+fT(e.end-nowS())+'</b> · अभी रेट ₹'+esc(e.r)+(e.done>0?' · '+e.done+' ऑर्डर बुक':'')+'</div>':'')
  +'<div class="fbsw"><span>BBF '+(lv?'चालू है':'बंद है')+'</span><button type="button" class="tgl'+(lv?' on':'')+'" id="bbtg" aria-label="ON / OFF"></button></div>'
  +'<div class="fbpv" id="bbpv"></div><div id="msg"></div>'
  +'<div class="r"><button class="no" id="bbx">बंद</button><button class="ok" id="bbsv">⭐ '+(lv?'Save (बदलें)':'BBF चालू करें')+'</button></div>');
  function vals(){var r=num(el("bbr").value),s=num(el("bbs").value),l=num(el("bbl").value),pp=bbfParse(el("bbr").value);if(pp){r=pp[0];s=pp[1]}return{r:r,s:s,l:l,t:Math.round(num(el("bbt").value)||0),px:!!pp}}
  function pv(){var v=vals(),t=el("bbpv");if(!(v.r>0)||!(v.s>0)||!(v.l>0)){t.textContent="शुरू ₹, हर ऑर्डर पर +₹ और लास्ट ₹ डालिए";return}
-  var a=[],c=v.r,n=0;while(n<6&&c<v.l){a.push(c);c=Math.min(c+v.s,v.l);n++}a.push(c);t.textContent="रेट ऐसे बढ़ेगा: ₹"+a.join(" → ₹")+(c<v.l?" → … → ₹"+v.l:"")+" (लास्ट ₹"+v.l+" पर रुककर समय पूरा होने तक इसी रेट पर बिकेगा; हर Done ऑर्डर पर एक कदम, पेंडिंग/कैंसल पर रेट नहीं बढ़ेगा)"}
+  var a=[],c=v.r,n=0;while(n<6&&c<v.l){a.push(c);c=Math.min(c+v.s,v.l);n++}a.push(c);t.textContent="रेट ऐसे बढ़ेगा: ₹"+a.join(" → ₹")+(c<v.l?" → … → ₹"+v.l:"")+" (लास्ट ₹"+v.l+" पर रुककर समय पूरा होने तक इसी रेट पर बिकेगा; हर बुक ऑर्डर पर एक कदम, कैंसल होते ही रेट वापस; एक ग्राहक को एक आइटम सिर्फ़ एक बार)"}
  pv();["bbr","bbs","bbl","bbt"].forEach(function(i){el(i).addEventListener("input",pv)});
  el("bbr").addEventListener("blur",function(){var pp=bbfParse(this.value);if(pp){this.value=pp[0];el("bbs").value=pp[1];pv()}});
  Array.prototype.forEach.call(document.querySelectorAll("#shb [data-bba]"),function(b){b.onclick=function(){el("bbt").value=(Math.round(num(el("bbt").value)||0)+Number(b.getAttribute("data-bba")));pv()}});
