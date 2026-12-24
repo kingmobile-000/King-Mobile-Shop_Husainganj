@@ -346,7 +346,7 @@ if(s==="OutForDelivery"&&tel10(o.dboy).length!==10){var sgb=boyForOrder(o);if(sg
 if(s==="Cancelled"){o.cancelby="Shop";f.cancelby="Shop"}else{o.cancelby="";f.cancelby=""}
 o.status=s;hmark(o,s);if(s==="OutForDelivery"){try{waNotify(o)}catch(e){}}if(s==="Confirmed"){try{waNotify(o,true)}catch(e){}}f.hist=JSON.stringify(hget(o));if(offerRefund(o))f.offerref="1";if(s==="Done"&&(num(o.offer)||0)>0)post({action:"offer",op:"done",id:o.id,mobile:tel10(o.mobile),amount:num(o.offer)});o.upd=new Date().toISOString();f.upd=o.upd;o._dirty=Date.now();save();post({action:"status",id:id,status:s,fields:f});logO(o,s);tab=(s==="DelCancelled")?"Cancelled":s;render()}
 if(s==="Cancelled")askPw(ask+" – पासवर्ड चाहिए",go);else if(ask)askYes(ask,go);else go()}
-function copyText(o){var L=["KING MOBILE SHOP – ऑर्डर "+(o.no||"#"+o.id),fmt(o.time),"","आइटम: "+o.item];
+function copyText(o){var L=["mykingsky.com – ऑर्डर "+(o.no||"#"+o.id),fmt(o.time),"","आइटम: "+o.item];
 if(o.sku!=="")L.push("SKU: "+o.sku);if(o.warranty)L.push("Warranty: "+o.warranty);
 L.push("मात्रा: "+(o.qty||1));if(num(o.mrate)!==null)L.push("Market Rs: "+inr(o.mrate));if(num(o.rate)!==null)L.push("Rs: "+inr(o.rate));if(o.total!=="")L.push("कुल रकम: "+inr(o.total));
 L.push("","नाम: "+o.name,"मोबाइल: "+tel10(o.mobile),"सामान: "+(o.delivery==="घर"?"घर पर":"दुकान से"));
@@ -779,7 +779,7 @@ function waMark(k){var a=waSent();a[k]=Date.now();try{localStorage.setItem(KM_WA
 function kmOtp(){var u="";try{if(typeof OTP_URL!=="undefined"&&OTP_URL)u=OTP_URL}catch(e){}if(!u){try{u=parent.OTP_URL||""}catch(e){}}return u}
 function kmToast(t,bg){var e=document.createElement("div");e.style.cssText="position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:"+(bg||"#0a5d24")+";color:#fff;padding:10px 16px;border-radius:999px;font:800 14px system-ui,'Noto Sans Devanagari',sans-serif;z-index:2147483647;max-width:92%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.35)";e.textContent=t;document.body.appendChild(e);setTimeout(function(){e.remove()},3500)}
 function waText(o){var it=String(o.item||"").split(" \u2013 ")[0],dm=tel10(o.dboy),b=null;try{b=boyBy(dm)}catch(e){}
- return "नमस्ते "+(o.name?o.name+" जी":"जी")+",\n🛵 KING MOBILE SHOP की तरफ़ से सूचना:\nआपका ऑर्डर "+(o.no||"#"+o.id)+(it?" ("+it+")":"")+" आज डिलीवर होने की संभावना है।"+(dm.length===10?"\nडिलीवरी वाले: "+(b&&b.name?b.name+" • ":"")+dm:"")+"\nकृपया अपना फ़ोन चालू रखें। धन्यवाद 🙏\nKING MOBILE SHOP: 9558222519"}
+ return "नमस्ते "+(o.name?o.name+" जी":"जी")+",\n🛵 mykingsky.com की तरफ़ से सूचना:\nआपका ऑर्डर "+(o.no||"#"+o.id)+(it?" ("+it+")":"")+" आज डिलीवर होने की संभावना है।"+(dm.length===10?"\nडिलीवरी वाले: "+(b&&b.name?b.name+" • ":"")+dm:"")+"\nकृपया अपना फ़ोन चालू रखें। धन्यवाद 🙏\nmykingsky.com\n📞 9558222519"}
 /* ✔ Order Confirmed होते ही पूरी डिटेल वाला मैसेज */
 function waCfText(o){var p=String(o.item||"").split(" \u2013 "),q=num(o.qty)||1,R=num(o.rate),M=num(o.mrate),a="";try{a=o.delivery==="घर"?kmFullAddr(o):""}catch(e){}
  var L=["नमस्ते "+(o.name?o.name+" जी":"जी")+",","✅ *आपका ऑर्डर कन्फर्म हो चुका है।*","","ऑर्डर नंबर: "+(o.no||"#"+o.id),"आइटम: "+p[0]];
@@ -793,7 +793,7 @@ function waCfText(o){var p=String(o.item||"").split(" \u2013 "),q=num(o.qty)||1,
  if(o.payment)L.push("पेमेंट: "+o.payment);
  L.push("सामान: "+(o.delivery==="घर"?"घर पर डिलीवरी":"दुकान से लेना है"));
  if(a)L.push("पता: "+a);
- L.push("","क्या आपको यह ऑर्डर चाहिए? जवाब में लिखकर भेजिए:","👉 *YES* (हाँ)","👉 *NO* (नहीं) – हम आपको कॉल कर लेंगे","","धन्यवाद 🙏","KING MOBILE SHOP: 9558222519");
+ L.push("","क्या आपको यह ऑर्डर चाहिए? जवाब में लिखकर भेजिए:","👉 *YES* (हाँ)","👉 *NO* (नहीं) – हम आपको कॉल कर लेंगे","","धन्यवाद 🙏","mykingsky.com\n📞 9558222519");
  return L.join("\n")}
 function waBanner(m,txt,k,why){var old=document.getElementById("kmwb");if(old)old.remove();
  var d=document.createElement("div");d.id="kmwb";d.style.cssText="position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:40;background:#0a5d24;color:#fff;border-radius:12px;padding:10px 12px;font:800 13px/1.4 system-ui,'Noto Sans Devanagari',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center";
@@ -1402,7 +1402,7 @@ function autoDone(){var ch=false;orders.forEach(function(o){var s=ns(o.status);i
 var WQ="kms_wa_c24",wqBusy=false,wqErr=0;
 function wq(){try{return JSON.parse(localStorage.getItem(WQ)||"{}")||{}}catch(e){return{}}}
 function wqs(a){try{localStorage.setItem(WQ,JSON.stringify(a))}catch(e){}}
-function cText(o){return "नमस्ते "+(o.name?o.name+" जी":"जी")+",\n❌ आपका रिपेयरिंग ऑर्डर "+(o.no||"#"+o.id)+" रद्द हो गया – 24 घंटे में शॉप पर नहीं आए।\nज़रूरत हो तो दोबारा बुक करें।\nKING MOBILE SHOP: 9558222519"}
+function cText(o){return "नमस्ते "+(o.name?o.name+" जी":"जी")+",\n❌ आपका रिपेयरिंग ऑर्डर "+(o.no||"#"+o.id)+" रद्द हो गया – 24 घंटे में शॉप पर नहीं आए।\nज़रूरत हो तो दोबारा बुक करें।\nmykingsky.com\n📞 9558222519"}
 function waCancel(o){var m=tel10(o.mobile);if(m.length!==10)return;var k=String(o.id);if(waSent()[k+"c"])return;var a=wq();if(!a[k]){a[k]={m:m,t:cText(o)};wqs(a)}wqFlush()}
 function wqFlush(){if(wqBusy||!navigator.onLine)return;var a=wq(),ks=Object.keys(a);if(!ks.length)return;var u=kmOtp();if(!u)return;wqBusy=true;var k=ks[0],x=a[k];
  function fail(){wqBusy=false;if(wqErr++%15===0)kmToast("⚠ रद्द होने का WhatsApp अभी नहीं गया – WhatsApp login / नेट जाँचिए, अपने-आप दोबारा भेजेंगे","#b00020")}
@@ -1581,8 +1581,8 @@ function pending(){var n=new Date(),cut=new Date(n.getFullYear(),n.getMonth(),n.
  return orders.filter(function(o){if(ns(o.status)!=="OutForDelivery"||o.delivery!=="घर")return false;
   var t=Date.parse(hget(o).OutForDelivery);return !(t>=cut)})} /* 6 बजे के बाद निकाला गया ऑर्डर कल से गिना जाएगा */
 function name(o){return String(o.item||"").split(" \u2013 ")[0]}
-function custText(o){return "नमस्ते "+(o.name?o.name+" जी":"जी")+",\n\n🙏 हमें खेद है कि आज आपकी डिलीवरी नहीं हो पाई।\nऑर्डर: "+(o.no||"#"+o.id)+(name(o)?" ("+name(o)+")":"")+"\n\nहमारे डिलीवरी बॉय दूसरी जगहों पर डिलीवरी में ज़्यादा व्यस्त रहने के कारण आपके पास नहीं पहुँच सके। आपका सामान कल तक आप तक पहुँचा दिया जाएगा।\n\nआपकी असुविधा के लिए क्षमा करें। धन्यवाद 🙏\nKING MOBILE SHOP: 9558222519"}
-function boyText(L){return "⚠ KING MOBILE SHOP\nआज आपके "+L.length+" ऑर्डर डिलीवर नहीं हुए:\n\n"+L.map(function(o,i){return (i+1)+". "+(o.no||"#"+o.id)+" – "+(o.name||"")+" ("+tel10(o.mobile)+")"+(name(o)?" – "+name(o):"")}).join("\n")+"\n\nकृपया इन्हें कल ज़रूर डिलीवर करें। धन्यवाद 🙏"}
+function custText(o){return "नमस्ते "+(o.name?o.name+" जी":"जी")+",\n\n🙏 हमें खेद है कि आज आपकी डिलीवरी नहीं हो पाई।\nऑर्डर: "+(o.no||"#"+o.id)+(name(o)?" ("+name(o)+")":"")+"\n\nहमारे डिलीवरी बॉय दूसरी जगहों पर डिलीवरी में ज़्यादा व्यस्त रहने के कारण आपके पास नहीं पहुँच सके। आपका सामान कल तक आप तक पहुँचा दिया जाएगा।\n\nआपकी असुविधा के लिए क्षमा करें। धन्यवाद 🙏\nmykingsky.com\n📞 9558222519"}
+function boyText(L){return "⚠ mykingsky.com\nआज आपके "+L.length+" ऑर्डर डिलीवर नहीं हुए:\n\n"+L.map(function(o,i){return (i+1)+". "+(o.no||"#"+o.id)+" – "+(o.name||"")+" ("+tel10(o.mobile)+")"+(name(o)?" – "+name(o):"")}).join("\n")+"\n\nकृपया इन्हें कल ज़रूर डिलीवर करें। धन्यवाद 🙏"}
 function mark(o,k,d){var x=find(o.id)||o,h=hget(x);h[k]=d;x.hist=h;x.upd=new Date().toISOString();x._dirty=Date.now();save();
  post({action:"status",id:x.id,status:x.status,fields:{upd:x.upd,hist:JSON.stringify(h)}})}
 function next(){var d=day(new Date()),P=pending(),i,o;
