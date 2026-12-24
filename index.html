@@ -1571,5 +1571,33 @@ window.kmBillBlock=function(o){if(!applies(o))return false;var i=inner(o);
  sheet(o,i.ok?("❌ "+(o.no||"")+" – बिल अभी नहीं बना"):("⏳ "+(o.no||"")+" – अभी बिल का समय नहीं हुआ"));return true};
 })();
 </script>
+<script id="kmnotdel">
+/* ===== ⏰ शाम 6 बजे: जो ऑर्डर Out For Delivery में ही रह गए – ग्राहक + डिलीवरी बॉय को WhatsApp (हर दिन एक बार) ===== */
+(function(){
+var FROM=18,TO=22,fresh=0,busy=false,errAt=0;
+var _m=mergeRemote;mergeRemote=function(){var r=_m.apply(this,arguments);fresh=Date.now();return r};
+function day(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function pending(){var n=new Date(),cut=new Date(n.getFullYear(),n.getMonth(),n.getDate(),FROM).getTime();
+ return orders.filter(function(o){if(ns(o.status)!=="OutForDelivery"||o.delivery!=="घर")return false;
+  var t=Date.parse(hget(o).OutForDelivery);return !(t>=cut)})} /* 6 बजे के बाद निकाला गया ऑर्डर कल से गिना जाएगा */
+function name(o){return String(o.item||"").split(" \u2013 ")[0]}
+function custText(o){return "नमस्ते "+(o.name?o.name+" जी":"जी")+",\n\n🙏 हमें खेद है कि आज आपकी डिलीवरी नहीं हो पाई।\nऑर्डर: "+(o.no||"#"+o.id)+(name(o)?" ("+name(o)+")":"")+"\n\nहमारे डिलीवरी बॉय दूसरी जगहों पर डिलीवरी में ज़्यादा व्यस्त रहने के कारण आपके पास नहीं पहुँच सके। आपका सामान कल तक आप तक पहुँचा दिया जाएगा।\n\nआपकी असुविधा के लिए क्षमा करें। धन्यवाद 🙏\nKING MOBILE SHOP: 9558222519"}
+function boyText(L){return "⚠ KING MOBILE SHOP\nआज आपके "+L.length+" ऑर्डर डिलीवर नहीं हुए:\n\n"+L.map(function(o,i){return (i+1)+". "+(o.no||"#"+o.id)+" – "+(o.name||"")+" ("+tel10(o.mobile)+")"+(name(o)?" – "+name(o):"")}).join("\n")+"\n\nकृपया इन्हें कल ज़रूर डिलीवर करें। धन्यवाद 🙏"}
+function mark(o,k,d){var x=find(o.id)||o,h=hget(x);h[k]=d;x.hist=h;x.upd=new Date().toISOString();x._dirty=Date.now();save();
+ post({action:"status",id:x.id,status:x.status,fields:{upd:x.upd,hist:JSON.stringify(h)}})}
+function next(){var d=day(new Date()),P=pending(),i,o;
+ for(i=0;i<P.length;i++){o=P[i];if(hget(o).nd!==d&&tel10(o.mobile).length===10)return{m:tel10(o.mobile),t:custText(o),L:[o],k:"nd",d:d}}
+ for(i=0;i<P.length;i++){o=P[i];var b=tel10(o.dboy);if(b.length===10&&hget(o).nb!==d){
+  var L=P.filter(function(x){return tel10(x.dboy)===b&&hget(x).nb!==d});return{m:b,t:boyText(L),L:L,k:"nb",d:d}}}
+ return null}
+function fail(){busy=false;if(Date.now()-errAt>6e5){errAt=Date.now();kmToast("⚠ 'डिलीवरी नहीं हुई' वाला WhatsApp नहीं गया – WhatsApp login / server जाँचिए","#b00020")}}
+function tick(){var h=new Date().getHours();
+ if(busy||h<FROM||h>=TO||!navigator.onLine||Date.now()-fresh>18e4)return; /* सिर्फ़ Sheet का ताज़ा डेटा होने पर */
+ var u=kmOtp(),j=next();if(!u||!j)return;busy=true;
+ fetch(u+"/admin/send",{method:"POST",headers:{"Content-Type":"application/json","ngrok-skip-browser-warning":"1"},body:JSON.stringify({pin:getPin(),mobile:j.m,text:j.t})})
+ .then(function(r){return r.json()}).then(function(r){if(!r||!r.ok)return fail();j.L.forEach(function(o){mark(o,j.k,j.d)});busy=false;kmToast("✔ 'डिलीवरी नहीं हुई' WhatsApp गया ("+j.m+")")}).catch(fail)}
+setInterval(tick,8000);
+})();
+</script>
 </body>
 </html>
