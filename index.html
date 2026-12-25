@@ -1607,5 +1607,25 @@ function tick(){var h=new Date().getHours();
 setInterval(tick,8000);
 })();
 </script>
+<!-- NAYA-SHARE: share % aur wallet hisaab -->
+<details id="kswp" style="margin:8px;padding:10px;border:2px solid #0a7d2c;border-radius:10px;background:#fff;color:#111">
+<summary style="font-weight:800">👛 शेयर कमाई / वॉलेट</summary>
+<p>छूट % (प्रॉफिट में से): <input id="kswv" type="number" min="0" max="50" step="0.5" style="width:70px"> <button type="button" id="ksws">लागू करें</button></p>
+<div id="kswl"></div></details>
+<script>
+(function(){
+var P=document.getElementById("kswp"),L=document.getElementById("list");if(L)L.parentNode.insertBefore(P,L);
+function E(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
+function api(d){d.pin=localStorage.getItem(BPK)||DEFAULT_PIN;return fetch(getUrl()||DEFAULT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(r){if(!r.ok)throw new Error(r.error||"GS में नया कोड लगाकर New version Deploy कीजिए");return r})}
+var out=document.getElementById("kswl");
+function err(e){out.textContent="❌ "+e.message}
+function load(){api({action:"kswAdmin"}).then(function(r){document.getElementById("kswv").value=r.pct;
+ out.innerHTML="<b>वॉलेट</b>"+r.wallets.map(function(w){return"<div>"+w.mobile+": कमाई ₹"+w.earned+", बाकी <b>₹"+w.balance+"</b> "+(w.balance>0?'<button type="button" data-m="'+w.mobile+'" data-a="'+w.balance+'">पैसा दे दिया</button>':"")+"</div>"}).join("")+
+ "<hr><b>किसने शेयर किया → किसने खरीदा</b>"+(r.sales.map(function(s){return"<div style='border-top:1px solid #ddd;padding:6px 0'>"+E(s.no)+" "+E(s.item)+"<br>शेयर: "+s.sharer+" → खरीदा: "+E(s.buyerName)+" "+s.buyer+"<br>"+E(s.status)+", "+s.pct+"%"+(s.amt!==null?", ₹"+s.amt+" जुड़ा":s.status==="Done"?", खरीद रेट नहीं मिला":"")+"</div>"}).join("")||"<div>अभी कोई शेयर वाला ऑर्डर नहीं</div>")}).catch(err)}
+document.getElementById("ksws").onclick=function(){api({action:"kswPct",pct:document.getElementById("kswv").value}).then(load).catch(err)};
+out.onclick=function(e){var m=e.target.getAttribute("data-m");if(!m)return;var a=prompt(m+" को कितने रुपये दिए?",e.target.getAttribute("data-a"));if(!a)return;api({action:"kswPay",mobile:m,amount:a,id:"P"+Date.now()}).then(load).catch(err)};
+P.addEventListener("toggle",function(){if(P.open)load()});
+})();
+</script>
 </body>
 </html>
