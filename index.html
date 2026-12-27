@@ -1702,5 +1702,42 @@ else alert("✅ नया पता Sheet में सेव हो गया")
 render();
 })();
 </script>
+<script id="kmseller">
+/* 🏪 दुकानदार मेंबर: ☰ मेन्यू से जोड़ें / चालू-बंद करें / हटाएँ (GS के sl_adm* actions) */
+(function(){
+var menu=document.getElementById("sd");if(!menu)return;
+var btn=document.createElement("button");btn.type="button";btn.className="sdi";btn.id="sd_sl";
+btn.innerHTML="🏪 दुकानदार मेंबर<small>नया दुकानदार जोड़ें / बंद करें / हटाएँ</small>";
+menu.appendChild(btn);
+var list=[],busy=false;
+function $(i){return document.getElementById(i)}
+function call(d){d.pin=getPin();return fetch(getUrl(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||"काम नहीं हुआ");return j})}
+function say(t,good){var m=$("slm");if(m){m.textContent=t;m.style.color=good?"#0a5d24":"#b42410"}}
+function draw(){var box=$("sll");if(!box)return;
+ var L=list.filter(function(s){return !s.removed});
+ box.innerHTML=L.length?L.map(function(s){return '<div style="border:1.5px solid #e5e7eb;border-radius:12px;padding:10px;margin-bottom:8px;color:#111"><b>'+esc(s.shop||s.name||"दुकानदार")+' ('+esc(s.code)+')</b><div style="font-size:13px">'+esc(s.name||"")+' • '+esc(s.mobile)+'</div><div style="font-size:12px;font-weight:800;color:'+(s.active?"#0a5d24":"#b42410")+'">'+(s.active?"✅ चालू":"⛔ बंद")+'</div><div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-slt="'+esc(s.code)+'" style="flex:1;border:0;border-radius:10px;padding:9px;font-weight:800;color:#fff;background:'+(s.active?"#d97706":"#16a34a")+'">'+(s.active?"बंद करें":"चालू करें")+'</button><button type="button" data-slx="'+esc(s.code)+'" style="flex:1;border:0;border-radius:10px;padding:9px;font-weight:800;color:#fff;background:#b91c1c">🗑 हटाएँ</button></div></div>'}).join(""):'<div style="color:#555">अभी कोई दुकानदार नहीं जुड़ा है।</div>'}
+function load(){return call({action:"sl_admlist"}).then(function(j){list=j.sellers||[];draw()}).catch(function(e){var b=$("sll");if(b)b.textContent="⚠ "+e.message})}
+function open(){
+ var I='style="width:100%;box-sizing:border-box;border:1.5px solid #d5d8dd;border-radius:10px;padding:12px;font-size:16px"';
+ openSheet('<h3>🏪 दुकानदार मेंबर</h3><input id="slmb" type="tel" inputmode="numeric" maxlength="14" placeholder="मोबाइल नंबर (10 अंक)" '+I+'><input id="slsh" type="text" maxlength="60" placeholder="दुकान का नाम" '+I+'><input id="slnm" type="text" maxlength="60" placeholder="दुकानदार का नाम" '+I+'><input id="slcd" type="text" maxlength="3" placeholder="कोड (2-3 अंग्रेज़ी अक्षर, जैसे LS)" autocapitalize="characters" '+I+'><div id="slm" style="font-weight:800;font-size:14px"></div><div class="r"><button class="no" id="slc" type="button">बंद</button><button class="ok" id="sls" type="button">➕ जोड़ें</button></div><h3>जुड़े हुए दुकानदार</h3><div id="sll">⏳ लोड हो रहा है…</div>');
+ $("slc").onclick=closeSheet;$("sls").onclick=add;load()}
+function add(){if(busy)return;
+ var m=$("slmb").value.replace(/\D/g,"").slice(-10),c=$("slcd").value.trim().toUpperCase();
+ if(m.length!==10){say("⚠ मोबाइल नंबर 10 अंक का डालिए");return}
+ if(!/^[A-Z]{2,3}$/.test(c)){say("⚠ कोड 2 या 3 अंग्रेज़ी अक्षर का डालिए");return}
+ busy=true;say("⏳ जोड़ रहे हैं…",true);
+ call({action:"sl_admadd",mobile:m,code:c,shop:$("slsh").value.trim(),name:$("slnm").value.trim()}).then(function(j){
+  say(j.restored?"✅ यह नंबर पहले हटाया गया था, पुराने कोड "+j.restored+" के साथ वापस जुड़ गया":"✅ जुड़ गया। अब इस नंबर से दुकानदार ऐप में Login करें",true);
+  ["slmb","slsh","slnm","slcd"].forEach(function(i){if($(i))$(i).value=""});return load()
+ }).catch(function(e){say("⚠ "+e.message)}).then(function(){busy=false})}
+document.getElementById("shb").addEventListener("click",function(e){
+ var t=e.target.closest("[data-slt]"),x=e.target.closest("[data-slx]"),b=t||x;if(!b||busy)return;
+ var code=b.getAttribute(t?"data-slt":"data-slx"),s=list.filter(function(y){return y.code===code})[0];if(!s)return;
+ if(x&&!confirm("पक्का हटाना है? "+(s.shop||s.name||code)+" का सामान भी दुकान से हट जाएगा।"))return;
+ busy=true;say("⏳ हो रहा है…",true);
+ call({action:"sl_admtoggle",code:code,on:t?!s.active:false,remove:!!x}).then(function(){say("✅ हो गया",true);return load()}).catch(function(e){say("⚠ "+e.message)}).then(function(){busy=false})});
+btn.onclick=function(){if(window.kmSideClose)window.kmSideClose();open()};
+})();
+</script>
 </body>
 </html>
