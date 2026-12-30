@@ -287,7 +287,7 @@ function slLoad(){var u=getUrl();if(!u)return;fetch(u,{method:"POST",headers:{"C
 setTimeout(slLoad,1000);setInterval(slLoad,20000);
 function card(o){
 var M=num(o.mrate),R=num(o.rate),im=o.thumb?'<img src="'+esc(o.thumb)+'" alt="">':'📦',m=tel10(o.mobile),pn=pinOf(o),fin=isFinal(o);
-var h='<div class="oc ocg"><div class="oh"><div><div class="oid">'+(o.no?esc(o.no):'#'+esc(o.id)+(getUrl()?' <span style="font-size:11px;color:#888">(नंबर आ रहा है…)</span>':''))+(pn?'<span class="pc">📍 PIN '+esc(pn)+'</span>':'')+'</div><div class="otm">'+esc(fmt(o.time))+'</div></div><span class="st '+stCls(ns(o.status))+'">'+esc(SL[ns(o.status)]||o.status)+'</span></div>';
+var h='<div class="oc ocg"><div class="oh"><div><div class="oid">'+(o.no?esc(o.no):'#'+esc(o.id)+(getUrl()?' <span style="font-size:11px;color:#888">(नंबर आ रहा है…)</span>':''))+(pn?'<span class="pc">📍 PIN '+esc(pn)+'</span>':'')+'</div><div class="otm">'+esc(fmt(o.time))+'</div></div>'+chgBtn(o)+'<span class="st '+stCls(ns(o.status))+'">'+esc(SL[ns(o.status)]||o.status)+'</span></div>';
 h+='<div data-slo="'+esc(o.id)+'">'+slLine(o.id)+'</div>';
 h+='<div class="otk">'+trk(o)+(typeof kmRisk==='function'?kmRisk(o):'')+'</div>';
 h+='<div class="sec si"><div class="sl">🛒 आइटम की पूरी जानकारी</div><div class="it"><div class="th" data-oph="'+esc(o.sku==null?"":o.sku)+'" data-opi="'+esc(o.item||"")+'" data-opt="'+esc(o.thumb||"")+'">'+im+'<i class="phb">📷 सभी फोटो</i></div><div><div class="in">'+kmItemNm(o)+'</div><div class="pr">'+(M!==null?'<span class="pm">'+inr(M)+'</span>':'')+(R!==null?'<span class="pg">'+inr(R)+'</span>':'')+'</div>';
@@ -341,7 +341,7 @@ Array.prototype.forEach.call(document.querySelectorAll("#shb [data-pk]"),functio
 document.getElementById("pkx").onclick=closeSheet}
 function setStatus(id,s,pick){var o=find(id);if(!o)return;
 if(o.delivery==="घर"&&ns(o.status)==="OutForDelivery"&&(s==="Done"||s==="DelCancelled"||s==="Cancelled")){alert("🛵 यह ऑर्डर डिलीवरी बॉय के पास है।\nDone / Cancel सिर्फ़ डिलीवरी बॉय अपनी ID से कर सकता है।");return}
-if(s==="OutForDelivery"&&!pick&&o.delivery==="घर"&&tel10(o.dboy).length!==10){var BL=boysForOrder(o);if(BL.length>1){pickBoy(o,BL,function(mm){setStatus(id,s,mm)});return}}
+if(s==="OutForDelivery"&&!pick&&o.delivery==="घर"&&tel10(o.dboy).length!==10){var BL=boysForOrder(o);if(BL.length>1&&!boyForOrder(o)){pickBoy(o,BL,function(mm){setStatus(id,s,mm)});return}}
 if(window.kmYesWait&&kmYesWait(o)&&(s==="Shipped"||s==="OutForDelivery"||s==="Done")){alert("\u274C "+(o.no||"")+" \u0915\u093E \u092C\u093F\u0932 \u0905\u092D\u0940 MUKESH_KUMAR Python \u0938\u0947 \u0928\u0939\u0940\u0902 \u092C\u0928\u093E \u0939\u0948\u0964\n\n\u092A\u0939\u0932\u0947 \u092C\u093F\u0932 \u092C\u0928\u093E\u0907\u090F, \u092B\u093F\u0930 \uD83D\uDD04 \u0930\u093F\u092B\u094D\u0930\u0947\u0936 \u0915\u0930\u0915\u0947 \u0906\u0917\u0947 \u092C\u0922\u093C\u093F\u090F\u0964");return}
 if(ns(o.status)==="New"&&s!=="New"&&s!=="Cancelled"&&!(s==="Confirmed"&&window.__kmYes===String(id))&&!String(o.billno||"").trim()){if(window.kmBillBlock&&kmBillBlock(o))return;alert("❌ Error: "+(o.no||"")+" ka bill अभी MUKESH_KUMAR से नहीं बना है।\n\nपहले बिल बनाइए, तब तक यह ऑर्डर \"Order Placed\" ही रहेगा।\n(बिल बनाने के बाद 🔄 रिफ्रेश करके फिर Confirm कीजिए)");return}
 var m=pick||"";if(s==="Done"||s==="DelCancelled"){m=tel10(dd[id]!==undefined?dd[id]:o.dboy);if(m.length!==10){alert("पहले डिलीवरी वाले का 10 अंक का मोबाइल नंबर डालिए");return}}
@@ -486,13 +486,24 @@ function boysForOrder(o){var AB=activeBoys(),P=pinsOf(o),t=nz(oAddr(o)),r=[];
  AB.forEach(function(b){for(var j=0;j<b.areas.length;j++){var x=nz(b.areas[j]);if(x&&!/^\d{6}$/.test(x)&&t.indexOf(x)>=0){r.push(b);return}}});
  return r}
 /* sirf tab apne-aap: jab us pin/gaon par ek hi delivery wala ho. Do ya zyada ho to None -> chooser dikhega */
-function boyForOrder(o){var r=boysForOrder(o);return r.length===1?r[0]:null}
+function boyForOrder(o){var r=boysForOrder(o);return r.length&&(r.length===1||(typeof comps==="undefined"||!comps||comps.indexOf(o)<0))?r[0]:null}
 function ensureBoy(o){if(o.delivery!=="घर"||tel10(o.dboy).length===10)return;var sg=boyForOrder(o);if(sg){o.dboy=sg.mobile;o._asg=1;save();post({action:"status",id:o.id,fields:{dboy:sg.mobile}})}}
+/* Change Delivery Boy */
+function chgBtn(o){var s=ns(o.status);if(o.delivery!=="घर"||s==="Done"||s==="Cancelled"||s==="DelCancelled")return"";return '<button type="button" data-chg="'+esc(o.id)+'" style="border:2px solid #e63c1f;background:#fff;color:#e63c1f;border-radius:20px;padding:6px 12px;font-size:13px;font-weight:900;cursor:pointer">🔁 Change Delivery Boy</button>'}
+function chgSheet(o){var cur=tel10(o.dboy),mine=boysForOrder(o),L=mine.concat(activeBoys().filter(function(b){return mine.indexOf(b)<0}));
+var h='<h3>🔁 '+esc(o.no||"#"+o.id)+' – यह ऑर्डर किसे देना है?</h3><p>'+(L.length?'जिस पर क्लिक करेंगे, ऑर्डर उसी की ID में चला जाएगा।':'अभी कोई डिलीवरी बॉय नहीं जुड़ा है। ऊपर 🛵 बटन से जोड़िए।')+'</p><div style="max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:8px">';
+L.forEach(function(b,i){var on=tel10(b.mobile)===cur;h+='<button type="button" data-cb="'+i+'" style="border:2px solid '+(on?'#0a7a32':'#e63c1f')+';background:'+(on?'#0a7a32':'#e63c1f')+';color:#fff;border-radius:12px;padding:12px;font-size:16px;font-weight:900;text-align:left;width:100%">'+(on?'✅ ':'🛵 ')+esc(b.name||"डिलीवरी वाला")+(on?' (अभी चुना हुआ)':'')+'<br><span style="font-size:13px">'+esc(b.mobile)+(b.areas&&b.areas.length?" • "+esc(b.areas.join(", ")):"")+'</span></button>'});
+openSheet(h+'</div><div class="r"><button class="no" id="cbx">बंद</button></div>');
+document.getElementById("cbx").onclick=closeSheet;
+Array.prototype.forEach.call(document.querySelectorAll("#shb [data-cb]"),function(e){e.onclick=function(){var b=L[+e.getAttribute("data-cb")],m=tel10(b.mobile),x=find(String(o.id));closeSheet();if(!x||m===cur)return;
+var st=ns(x.status);if(st==="Done"||st==="Cancelled"||st==="DelCancelled")return;
+x.dboy=m;x._asg=0;delete dd[x.id];x.upd=new Date().toISOString();x._dirty=Date.now();save();post({action:"status",id:x.id,fields:{dboy:m,upd:x.upd}});render();alert("✅ "+(x.no||"#"+x.id)+" अब "+(b.name||m)+" की ID में है")}})}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-chg]");if(!t)return;var o=find(t.getAttribute("data-chg"));if(o)cBoys(function(){chgSheet(o)})});
 function boyNote(o,s,dm){if(o.delivery!=="घर")return"";
  if(s==="OutForDelivery")return dm?'<div class="nt b">🛵 डिलीवरी वाला: '+boyTxt(dm)+'</div>':"";
  if(s==="New"||s==="Confirmed"||s==="Shipped"){
   if(dm.length===10)return '<div class="nt b">🛵 पिन '+esc(pinOf(o))+' के हिसाब से अपने-आप: '+boyTxt(dm)+'</div>';
-  var L=boysForOrder(o);if(L.length>1)return '<div class="nt w">⚠ इस पिन पर '+L.length+' डिलीवरी वाले हैं ('+esc(L.map(function(b){return b.name||b.mobile}).join(", "))+') – Out For Delivery पर आप चुनिए</div>'}
+  var L=boysForOrder(o);if(L.length>1)return '<div class="nt w">⚠ इस पिन पर '+L.length+' डिलीवरी वाले हैं ('+esc(L.map(function(b){return b.name||b.mobile}).join(", "))+') – बदलना हो तो ऊपर Change Delivery Boy दबाइए</div>'}
  return""}
 function dlBox(o,id,dm){var AB=activeBoys(),t=esc(o.no||"#"+o.id);
 if(!AB.length)return '<div class="dl"><div class="dlt">'+t+' ➜ डिलीवरी वाले का मोबाइल नंबर</div><input type="tel" inputmode="numeric" maxlength="14" data-dm="'+id+'" placeholder="10 अंक का मोबाइल नंबर" value="'+esc(dm)+'"><div class="dlw">⚠ पहले ऊपर 🛵 बटन से डिलीवरी वाले (नंबर + गाँव) जोड़िए – तब सिर्फ़ वही लॉगिन कर पाएँगे</div></div>';
