@@ -75,9 +75,16 @@ function lset(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function post(o){try{fetch(URL_,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o)}).catch(function(){})}catch(e){}}
 function st(o){return ov[o.id]||o.status}
 function hget(o){var h=o&&o.hist;if(typeof h==="string"){try{h=JSON.parse(h)}catch(e){h=null}}return(h&&typeof h==="object")?h:{}}
-function pinsOf(x){var t=[x.pin,x.address,x.city,x.problem!==undefined?x.name:""].join(" "),r=[],re=/(^|\D)(\d{6})(?!\d)/g,m;while((m=re.exec(t)))r.push(m[2]);return r}
+function pinsOf(x){var t=[x.pin,x.address,x.city,x.problem!==undefined?x.name:""].join(" ").replace(/https?:\/\/\S+/g," "),r=[],re=/(^|\D)(\d{6})(?!\d)/g,m;while((m=re.exec(t)))r.push(m[2]);return r}
 function pinOf(x){var p=String(x.pin==null?"":x.pin).replace(/\D/g,"");if(p.length===6)return p;var a=pinsOf(x);return a.length?a[0]:""}
-function fullAddr(x){var a=[x.address,x.city].map(function(v){return String(v==null?"":v).trim()}).filter(Boolean).join(", "),p=pinOf(x);if(p&&a.indexOf(p)<0)a+=(a?" - ":"")+p;return a}
+function kmNoLink(a){return String(a==null?"":a).replace(/\s*📍\s*https?:\/\/\S+/g,"").trim()}
+function kmLoc(o){var a=String(o.address||""),re=/https:\/\/(?:www\.)?google\.com\/maps\?q=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,m=a.match(re),h=hget(o).loc;
+var u=h&&isFinite(h.la)&&isFinite(h.ln),la=u?h.la:m?m[1]:"",ln=u?h.ln:m?m[2]:""; /* बाद में भेजी लोकेशन (hist) पहले */
+if(!u&&!m){var s=a.match(/https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/[^\s,"'<>]+/);if(s)return{url:s[0],t:0};return null}
+return{url:"https://www.google.com/maps/dir/?api=1&destination="+Number(la)+","+Number(ln)+"&travelmode=driving",t:(h&&Number(h.la)===Number(la)&&Number(h.ln)===Number(ln))?h.t:0}}
+function kmLocBtn(o){var x=kmLoc(o);if(!x)return"";var t=x.t?new Date(x.t).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+return'<a target="_blank" rel="noopener" href="'+x.url.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" style="display:block;flex-basis:100%;width:100%;box-sizing:border-box;margin:8px 0 0;padding:14px;border-radius:12px;background:#0b7a3b;color:#fff;text-align:center;font-weight:800;text-decoration:none">🧭 ग्राहक की लाइव लोकेशन तक रास्ता'+(t?'<br><small>भेजी गई: '+t+'</small>':'')+'</a>'}
+function fullAddr(x){var a=[kmNoLink(x.address),x.city].map(function(v){return String(v==null?"":v).trim()}).filter(Boolean).join(", "),p=pinOf(x);if(p&&a.indexOf(p)<0)a+=(a?" - ":"")+p;return a}
 /* दुकान ने इस डिलीवरी वाले के जो पिन कोड / गाँव जोड़े हैं, उनसे पता मिलता है? */
 function areaOk(x){if(!boy||boy.active===false)return false;var P=pinsOf(x),t=[x.address,x.city,x.pin,x.problem!==undefined?x.name:""].join(" ").toLowerCase().replace(/\s+/g," "),A=boy.areas||[],i,a;
 for(i=0;i<A.length;i++){a=String(A[i]).trim();if(/^\d{6}$/.test(a)&&P.indexOf(a)>=0)return true}
@@ -93,7 +100,7 @@ var h='<div class="oc"><div class="oh"><span>'+esc(o.no||"#"+o.id)+(pn?'<span cl
 h+='<div class="sec"><div class="sl">🛒 आइटम</div><div class="it"><div class="th">'+(o.thumb?'<img alt="" src="'+esc(o.thumb)+'">':'📦')+'</div><div><div class="in">'+esc(o.item)+'</div><span class="cp">मात्रा: '+esc(o.qty||1)+'</span>'+(o.sku?'<span class="cp">SKU: '+esc(o.sku)+'</span>':'')+'</div></div>';
 h+='<div class="tot"><span>ग्राहक से लेना है</span><span>'+inr(amt(o))+'</span></div><div class="kv" style="margin-top:6px"><span>पेमेंट</span><span>'+esc(o.payment||"—")+'</span></div></div>';
 h+='<div class="sec"><div class="sl">👤 ग्राहक</div><div class="kv"><span>नाम</span><span>'+esc(o.name)+'</span></div><div class="kv"><span>मोबाइल</span><span>'+esc(m)+'</span></div>'+(o.delivery==="घर"?(pn?'<div class="kv"><span>पिन कोड</span><span class="pcb">📍 '+esc(pn)+'</span></div>':'<div class="kv"><span>पिन कोड</span><span style="color:#b42410">⚠ पिन नहीं मिला – ग्राहक को कॉल करके पूछिए</span></div>'):'')+(adr?'<div class="kv"><span>पता</span><span>'+esc(adr)+'</span></div>':'')+(o.note?'<div class="kv"><span>नोट</span><span>'+esc(o.note)+'</span></div>':'')
-+'<div class="cb"><a class="ca" href="tel:'+esc(m)+'">📞 कॉल</a><a class="cw" target="_blank" href="https://wa.me/91'+esc(m)+'">💬 WhatsApp</a>'+(adr?'<a class="cm" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(adr)+'">📍 Map</a>':'')+'</div></div>';
++'<div class="cb"><a class="ca" href="tel:'+esc(m)+'">📞 कॉल</a><a class="cw" target="_blank" href="https://wa.me/91'+esc(m)+'">💬 WhatsApp</a>'+(adr?'<a class="cm" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(adr)+'">📍 Map</a>':'')+kmLocBtn(o)+'</div></div>';
 if(s==="OutForDelivery")h+='<div class="ab"><button class="b2" data-s="Done" data-id="'+esc(o.id)+'">✅ Delivery Done</button><button class="b3" data-s="DelCancelled" data-id="'+esc(o.id)+'">❌ Cancel Delivery</button></div>';
 return h+'</div>'}
 function render(){var app=document.getElementById("app"),hd=document.querySelector("header");
@@ -240,7 +247,7 @@ var h='<div class="oc"><div class="oh"><span>📱 '+esc(o.no||"#"+o.id)+(pn?'<sp
 h+='<div class="sec"><div class="sl">📱 रिचार्ज की जानकारी</div><div class="kv"><span>कंपनी</span><span>'+esc(co)+'</span></div><div class="kv"><span>नंबर</span><span style="font-size:19px">'+esc(rn)+'</span></div><div class="kv"><span>रिचार्ज</span><span>'+inr(A)+'</span></div><div class="kv"><span>कटौती</span><span>− '+inr(cut)+' (3.5%)</span></div>';
 h+='<div class="tot"><span>ग्राहक से लेना है</span><span>'+inr(P)+'</span></div><div class="kv" style="margin-top:6px"><span>पेमेंट</span><span>'+(String(o.payment)==="UPI"?"✅ UPI से हो गया (पैसा नहीं लेना)":"💵 Cash")+'</span></div></div>';
 h+='<div class="sec"><div class="sl">👤 ग्राहक</div><div class="kv"><span>नाम</span><span>'+esc(o.name)+'</span></div><div class="kv"><span>मोबाइल</span><span>'+esc(m)+'</span></div>'+(pn?'<div class="kv"><span>पिन कोड</span><span class="pcb">📍 '+esc(pn)+'</span></div>':'')+(adr?'<div class="kv"><span>पता</span><span>'+esc(adr)+'</span></div>':'')
-+'<div class="cb"><a class="ca" href="tel:'+esc(m)+'">📞 कॉल</a><a class="cw" target="_blank" href="https://wa.me/91'+esc(m)+'">💬 WhatsApp</a>'+(adr?'<a class="cm" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(adr)+'">📍 Map</a>':'')+'</div></div>';
++'<div class="cb"><a class="ca" href="tel:'+esc(m)+'">📞 कॉल</a><a class="cw" target="_blank" href="https://wa.me/91'+esc(m)+'">💬 WhatsApp</a>'+(adr?'<a class="cm" target="_blank" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(adr)+'">📍 Map</a>':'')+kmLocBtn(o)+'</div></div>';
 if(s==="Cancelled"||s==="DelCancelled"){var by=String(o.cancelby||""),rs=rcReason(o);h+='<div class="sec"><div class="bk">❌ रिचार्ज रद्द – '+(by==="Customer"?"ग्राहक ने खुद रद्द किया":(by==="Boy"||(t10(o.dboy)===me&&by!=="Shop"))?"आपने रद्द किया":"दुकान की तरफ़ से रद्द")+(rs&&by!=="Customer"?'<br>कारण: '+esc(rs):'')+'</div></div>'}
 if(s==="Done")h+='<div class="sec"><div class="bk g">✅ रिचार्ज हो गया'+(jCash(o)>0?' – '+inr(jCash(o))+' दुकान को जमा करना है':'')+'</div></div>';
 if(act)h+='<div class="ab"><button class="b2" data-rs="Done" data-id="'+esc(o.id)+'">✅ Recharge Done</button><button class="b3" data-rs="Cancelled" data-id="'+esc(o.id)+'">❌ Cancel Recharge</button></div>';
@@ -384,5 +391,9 @@ window.addEventListener("online",function(){run();render()});
 var b=document.getElementById("br");if(b)b.textContent="🔄 Refresh";
 render();run();
 })();
+</script>
+<script>
+/* ग्राहक की नई लोकेशन अपने आप दिखे: हर 30 सेकंड में ताज़ा */
+(function(){function f(){var v=document.getElementById("ov");if(!document.hidden&&me&&!(v&&v.classList.contains("on")))fetchAll()}setInterval(f,30000);document.addEventListener("visibilitychange",f)})();
 </script>
 </body></html>
