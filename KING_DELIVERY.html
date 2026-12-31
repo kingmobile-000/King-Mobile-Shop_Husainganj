@@ -82,8 +82,11 @@ function kmLoc(o){var a=String(o.address||""),re=/https:\/\/(?:www\.)?google\.co
 var u=h&&isFinite(h.la)&&isFinite(h.ln),la=u?h.la:m?m[1]:"",ln=u?h.ln:m?m[2]:""; /* बाद में भेजी लोकेशन (hist) पहले */
 if(!u&&!m){var s=a.match(/https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/[^\s,"'<>]+/);if(s)return{url:s[0],t:0};return null}
 return{url:"https://www.google.com/maps/dir/?api=1&destination="+Number(la)+","+Number(ln)+"&travelmode=driving",t:(h&&Number(h.la)===Number(la)&&Number(h.ln)===Number(ln))?h.t:0}}
-function kmLocBtn(o){var x=kmLoc(o);if(!x)return"";var t=x.t?new Date(x.t).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
-return'<a target="_blank" rel="noopener" href="'+x.url.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" style="display:block;flex-basis:100%;width:100%;box-sizing:border-box;margin:8px 0 0;padding:14px;border-radius:12px;background:#0b7a3b;color:#fff;text-align:center;font-weight:800;text-decoration:none">🧭 ग्राहक की लाइव लोकेशन तक रास्ता'+(t?'<br><small>भेजी गई: '+t+'</small>':'')+'</a>'}
+/* Android ब्राउज़र में सीधे Google Maps ऐप खुले; ऐप न हो तो ब्राउज़र */
+function kmMapHref(u){var a=navigator.userAgent;if(!/Android/i.test(a)||/; wv\)/.test(a))return{h:u,t:"_blank"};
+return{h:"intent://"+u.slice(8)+"#Intent;scheme=https;package=com.google.android.apps.maps;S.browser_fallback_url="+encodeURIComponent(u)+";end",t:"_top"}}
+function kmLocBtn(o){var x=kmLoc(o);if(!x)return"";var k=kmMapHref(x.url);var t=x.t?new Date(x.t).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+return'<a target="'+k.t+'" rel="noopener" href="'+k.h.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" style="display:block;flex-basis:100%;width:100%;box-sizing:border-box;margin:8px 0 0;padding:14px;border-radius:12px;background:#0b7a3b;color:#fff;text-align:center;font-weight:800;text-decoration:none">🧭 ग्राहक की लाइव लोकेशन तक रास्ता'+(t?'<br><small>भेजी गई: '+t+'</small>':'')+'</a>'}
 function fullAddr(x){var a=[kmNoLink(x.address),x.city].map(function(v){return String(v==null?"":v).trim()}).filter(Boolean).join(", "),p=pinOf(x);if(p&&a.indexOf(p)<0)a+=(a?" - ":"")+p;return a}
 /* दुकान ने इस डिलीवरी वाले के जो पिन कोड / गाँव जोड़े हैं, उनसे पता मिलता है? */
 function areaOk(x){if(!boy||boy.active===false)return false;var P=pinsOf(x),t=[x.address,x.city,x.pin,x.problem!==undefined?x.name:""].join(" ").toLowerCase().replace(/\s+/g," "),A=boy.areas||[],i,a;
