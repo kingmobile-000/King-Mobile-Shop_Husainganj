@@ -271,9 +271,16 @@ return h}
 /* Out For Delivery के बाद Done/Cancel सिर्फ़ डिलीवरी बॉय की ID से होगा; दुकान के पैनल में सिर्फ़ यह संदेश दिखेगा */
 function odLock(dm){return '<div class="nt b" style="flex:1 1 100%">🛵 यह ऑर्डर '+boyTxt(dm)+' के पास डिलीवरी के लिए गया है<br><span style="font-size:12px">✅ Done / ❌ Cancel सिर्फ़ डिलीवरी बॉय अपनी ID से करेगा</span></div>'}
 function kmWaUrl(m,t){m=String(m||"").replace(/\D/g,"").slice(-10);var mob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"");return mob?"https://wa.me/91"+m+(t?"?text="+encodeURIComponent(t):""):"https://web.whatsapp.com/send?phone=91"+m+(t?"&text="+encodeURIComponent(t):"")}
-function kmFullAddr(o){var a=[o.address,o.city].map(function(x){return String(x==null?"":x).trim()}).filter(Boolean).join(", ");var p=pinOf(o);if(p&&a.indexOf(p)<0)a+=(a?" - ":"")+p;return a}
+function kmNoLink(a){return String(a==null?"":a).replace(/\s*📍\s*https?:\/\/\S+/g,"").trim()}
+function kmLoc(o){var a=String(o.address||""),re=/https:\/\/(?:www\.)?google\.com\/maps\?q=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,m=a.match(re),h=hget(o).loc;
+var u=h&&isFinite(h.la)&&isFinite(h.ln),la=u?h.la:m?m[1]:"",ln=u?h.ln:m?m[2]:""; /* बाद में भेजी लोकेशन (hist) पहले */
+if(!u&&!m){var s=a.match(/https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/[^\s,"'<>]+/);if(s)return{url:s[0],t:0};return null}
+return{url:"https://www.google.com/maps/dir/?api=1&destination="+Number(la)+","+Number(ln)+"&travelmode=driving",t:(h&&Number(h.la)===Number(la)&&Number(h.ln)===Number(ln))?h.t:0}}
+function kmLocBtn(o){var x=kmLoc(o);if(!x)return"";var t=x.t?new Date(x.t).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+return'<a target="_blank" rel="noopener" href="'+x.url.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" style="display:block;flex-basis:100%;width:100%;box-sizing:border-box;margin:8px 0 0;padding:14px;border-radius:12px;background:#0b7a3b;color:#fff;text-align:center;font-weight:800;text-decoration:none">🧭 ग्राहक की लाइव लोकेशन तक रास्ता'+(t?'<br><small>भेजी गई: '+t+'</small>':'')+'</a>'}
+function kmFullAddr(o){var a=[kmNoLink(o.address),o.city].map(function(x){return String(x==null?"":x).trim()}).filter(Boolean).join(", ");var p=pinOf(o);if(p&&a.indexOf(p)<0)a+=(a?" - ":"")+p;return a}
 function kmAddr(o){var f=kmFullAddr(o);if(!f)return'<div class="kv"><span>📍 पता</span><span style="color:#b42410">⚠ पता नहीं भरा गया</span></div>';
-return'<div class="kv kad"><span>📍 पूरा पता</span><span>'+esc(f)+'<br><a href="#" class="kcp" data-kad="'+esc(f)+'">📋 कॉपी</a> <a class="kcp" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(f)+'">🗺 Map</a></span></div>'}
+return'<div class="kv kad"><span>📍 पूरा पता</span><span>'+esc(f)+'<br><a href="#" class="kcp" data-kad="'+esc(f)+'">📋 कॉपी</a> <a class="kcp" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(f)+'">🗺 Map</a>'+kmLocBtn(o)+'</span></div>'}
 document.getElementById("list").addEventListener("click",function(e){var c=e.target.closest("[data-kad]");if(!c)return;e.preventDefault();var t=c.getAttribute("data-kad");
 try{navigator.clipboard.writeText(t)}catch(x){var q=document.createElement("textarea");q.value=t;document.body.appendChild(q);q.select();try{document.execCommand("copy")}catch(y){}q.remove()}
 c.textContent="✓ कॉपी हो गया";setTimeout(function(){c.textContent="📋 कॉपी"},1500)});
@@ -599,7 +606,7 @@ function apAll(){try{var o=JSON.parse(localStorage.getItem(APK)||"{}");return(o&
 function apSave(m,a){var o=apAll();o[m]=a;try{localStorage.setItem(APK,JSON.stringify(o))}catch(e){}}
 function arBox(){return Array.prototype.slice.call(document.querySelectorAll("#ar [data-ap]"))}
 function arPins(){var m=tel10(document.getElementById("arm").value);if(m.length!==10)return[];var r=[];arBox().forEach(function(b){var v=b.value.replace(/\D/g,"");if(v.length===6&&r.indexOf(v)<0)r.push(v)});return r}
-function pinsOf(x){var t=[x.pin,x.address,x.city,x.problem!==undefined?x.name:""].join(" "),r=[],re=/(^|\D)(\d{6})(?!\d)/g,m;while((m=re.exec(t)))r.push(m[2]);return r}
+function pinsOf(x){var t=[x.pin,x.address,x.city,x.problem!==undefined?x.name:""].join(" ").replace(/https?:\/\/\S+/g," "),r=[],re=/(^|\D)(\d{6})(?!\d)/g,m;while((m=re.exec(t)))r.push(m[2]);return r}
 function pinOk(x){var P=arPins();if(!P.length)return true;var f=pinsOf(x);for(var i=0;i<f.length;i++)if(P.indexOf(f[i])>=0)return true;return false}
 var _inTab0=inTab;inTab=function(o,t){return _inTab0(o,t)&&pinOk(o)};
 var _cInTab0=cInTab;cInTab=function(c,t){return _cInTab0(c,t)&&pinOk(c)};
