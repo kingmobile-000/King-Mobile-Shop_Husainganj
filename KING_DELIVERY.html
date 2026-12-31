@@ -399,4 +399,42 @@ render();run();
 /* ग्राहक की नई लोकेशन अपने आप दिखे: हर 30 सेकंड में ताज़ा */
 (function(){function f(){var v=document.getElementById("ov");if(!document.hidden&&me&&!(v&&v.classList.contains("on")))fetchAll()}setInterval(f,30000);document.addEventListener("visibilitychange",f)})();
 </script>
+<script>
+/* ===== 🛣 आज का रास्ता: Out For Delivery ऑर्डर, नज़दीक से क्रम में ===== */
+(function(){
+var here=null;
+function xy(o){var x=o.delivery==="घर"&&kmLoc(o),m=x&&x.url.match(/destination=(-?[\d.]+),(-?[\d.]+)/);return m?[+m[1],+m[2]]:null}
+function dist(a,b){var r=Math.PI/180,h=Math.pow(Math.sin((b[0]-a[0])*r/2),2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.pow(Math.sin((b[1]-a[1])*r/2),2);return 12742*Math.asin(Math.sqrt(h))}
+function vill(o){return String(o.city||"").split(",")[0].trim()}
+function noteKm(o){var p=xy(o);if(p)return +kmFromShop(p[0],p[1]).toFixed(1);var m=/(?:डिलीवरी|दूरी)\s*([\d.]+)\s*km/.exec(String(o.note||""));return m?+m[1]:null}
+/* किंग मोबाइल शॉप से सीधी दूरी (km) */
+function kmFromShop(la,ln){var S=[26.00243,80.937426],r=Math.PI/180,h=Math.pow(Math.sin((la-S[0])*r/2),2)+Math.cos(S[0]*r)*Math.cos(la*r)*Math.pow(Math.sin((ln-S[1])*r/2),2);return 12742*Math.asin(Math.sqrt(h))}
+function orders(){return all.filter(function(o){return mineO(o)&&o.delivery==="घर"&&String(o.sku)!=="RECHARGE"&&st(o)==="OutForDelivery"})}
+/* एक गाँव + पिन = एक समूह */
+function groups(){var G={},L=[];orders().forEach(function(o){var k=vill(o).toLowerCase()+"|"+pinOf(o);if(!vill(o))k=String(o.id);if(!G[k]){G[k]={v:vill(o)||kmNoLink(o.address),pin:pinOf(o),list:[],km:null};L.push(G[k])}G[k].list.push(o)});
+ L.forEach(function(g){g.list.forEach(function(o){var p=xy(o),k=noteKm(o);if(p&&!g.p)g.p=p;if(k!==null&&g.km===null)g.km=k})});return L}
+function order(){var L=groups(),gps=L.filter(function(g){return g.p}),rest=L.filter(function(g){return!g.p}),out=[],cur=here;
+ if(cur){while(gps.length){gps.sort(function(a,b){return dist(cur,a.p)-dist(cur,b.p)});var n=gps.shift();n.d=dist(cur,n.p);cur=n.p;out.push(n)}}else{out=gps;rest=L;out=[]}
+ /* बिना लोकेशन वाले: दुकान से km के हिसाब से बीच में */
+ rest.sort(function(a,b){return(a.km===null?1e9:a.km)-(b.km===null?1e9:b.km)});
+ rest.forEach(function(g){var i=out.length;if(g.km!==null)for(var j=0;j<out.length;j++)if(out[j].km!==null&&out[j].km>g.km){i=j;break}out.splice(i,0,g)});return out}
+function place(g){return g.p?g.p[0]+","+g.p[1]:[g.v,"फतेहपुर",g.pin].filter(Boolean).join(", ")}
+function mapUrl(part){var d=part[part.length-1],w=part.slice(0,-1).map(place);return"https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(place(d))+(w.length?"&waypoints="+encodeURIComponent(w.join("|")):"")}
+function link(u,label){var k=kmMapHref(u);return'<a target="'+k.t+'" rel="noopener" href="'+esc(k.h)+'" style="display:block;margin:8px 0;padding:13px;border-radius:12px;background:#0b7a3b;color:#fff;text-align:center;font-weight:800;text-decoration:none">'+label+'</a>'}
+function draw(msg){var R=order(),h='<div style="max-width:460px;margin:0 auto"><button type="button" data-rx="1" style="padding:10px 16px;font-weight:800">✕ बंद</button><h3>🛣 आज का रास्ता</h3><p style="font-size:13px">'+msg+'</p>';
+ for(var i=0;i<R.length;i+=4){var part=R.slice(i,i+4);h+=link(mapUrl(part),"🧭 पड़ाव "+(i+1)+(part.length>1?" से "+(i+part.length):"")+" का रास्ता Maps में खोलें");
+  part.forEach(function(g,j){h+='<div style="border:2px solid #ddd;border-radius:12px;padding:10px;margin:6px 0"><b>'+(i+j+1)+'. '+esc(g.v||"पता देखें")+'</b> '+(g.pin?'· पिन '+esc(g.pin):'')+'<div style="font-size:13px">'+(g.p?'📍 लाइव लोकेशन है':'⚠ लोकेशन नहीं, गाँव के नाम से')+(g.km!==null?' · दुकान से '+g.km+' km':'')+(g.d!==undefined?' · पिछले पड़ाव से सीधी दूरी '+g.d.toFixed(1)+' km':'')+'</div>'+g.list.map(function(o){return'<div style="margin-top:6px">'+esc(o.name)+' · <a href="tel:'+esc(t10(o.mobile))+'">📞 '+esc(t10(o.mobile))+'</a><br><small>'+esc(o.item)+' · '+inr(amt(o))+'</small></div>'}).join("")+'</div>'})}
+ box.innerHTML=h+(R.length?'':'<p>अभी कोई Out For Delivery ऑर्डर नहीं है।</p>')+'</div>'}
+var box=document.createElement("div");box.style.cssText="display:none;position:fixed;inset:0;z-index:99999;overflow-y:auto;background:#fff;color:#111;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 40px";
+var btn=document.createElement("button");btn.type="button";btn.style.cssText="display:none;position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9990;border:0;border-radius:30px;padding:14px 18px;background:#1455c0;color:#fff;font-weight:900;font-size:15px";
+document.body.appendChild(box);document.body.appendChild(btn);
+function tick(){var n=me?orders().length:0;btn.style.display=n?"block":"none";btn.textContent="🛣 आज का रास्ता ("+n+")";if(!me)box.style.display="none"}
+tick();setInterval(tick,3000);
+btn.onclick=function(){box.style.display="block";here=null;draw("⏳ आपकी जगह देख रहे हैं…");
+ var no=function(){draw("आपकी लोकेशन नहीं मिली, इसलिए क्रम दुकान की दूरी (km) से लगाया है।")};
+ if(!navigator.geolocation){no();return}
+ navigator.geolocation.getCurrentPosition(function(g){here=[g.coords.latitude,g.coords.longitude];draw("क्रम आपकी मौजूदा जगह से सबसे नज़दीकी पड़ाव के हिसाब से है। दूरी सीधी रेखा में है, सड़क की दूरी Maps में देखें।")},no,{enableHighAccuracy:true,timeout:15000})};
+box.addEventListener("click",function(e){if(e.target.closest("[data-rx]"))box.style.display="none"});
+})();
+</script>
 </body></html>
